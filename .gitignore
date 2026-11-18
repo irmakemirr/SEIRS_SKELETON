@@ -5,3 +5,7 @@ build/
 .env
 .kotlin/
 external.simulation
+
+# Yerel radar mesaj simülatörü ve IntelliJ run konfigürasyonu (sadece geliştirici makinesinde)
+simulator/
+.run/Simulator (local).run.xml

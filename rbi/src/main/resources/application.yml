@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: rbi
+  mongodb:
+    uri: ${SPRING_MONGODB_URI:mongodb://localhost:27017/radar}
+  data:
+    mongodb:
+      auto-index-creation: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+radar:
+  ingest:
+    # TCP: 4 byte big-endian uzunluk önekli çerçeve, UDP: datagram başına bir mesaj
+    max-message-bytes: 65507
+    tcp:
+      enabled: true
+      port: 9000
+    udp:
+      enabled: true
+      port: 9001

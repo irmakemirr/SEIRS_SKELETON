@@ -1,7 +1,13 @@
+# Build context repo köküdür (rbi/Dockerfile). Derlemeye gerekmeyen her şey dışarıda tutulur.
 .gradle
+**/.gradle
 build
+**/build
+.kotlin
 .idea
 *.iml
+.run
 .env
-docker
+# Frontend kendi klasörünü context olarak kullanır; Mongo init script'i compose ile mount edilir
 frontend
+docker

@@ -1,0 +1,8 @@
+# Testlerde ingest dinleyicileri rastgele boş portlara bağlanır (paralel context'ler / host çakışması olmasın)
+radar:
+  ingest:
+    host: 127.0.0.1
+    tcp:
+      port: 0
+    udp:
+      port: 0

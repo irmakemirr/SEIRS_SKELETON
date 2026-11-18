@@ -1,9 +1,10 @@
-# IDE debug modu: sadece mongo + frontend container'da, uygulama IntelliJ'den çalışır.
+# Geliştirici debug modu: mongo ve frontend container'da, RBI uygulaması IDE'den (local profili) çalışır.
 #
 #   docker compose stop app
 #   docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d
 #
-# Uygulama .env'deki APP_PORT'ta dinler (application-local.yml); frontend oraya yönlenir.
+# Uygulama .env'deki APP_PORT (HTTP) ve INGEST_TCP_PORT / INGEST_UDP_PORT (mesaj girişi) portlarında
+# dinler (rbi/src/main/resources/application-local.yml); frontend host'taki uygulamaya yönlenir.
 # Container moduna dönmek için: docker compose up -d
 services:
   app:
