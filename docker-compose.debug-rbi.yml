@@ -1,0 +1,16 @@
+# Geliştirici debug modu (RBI): altyapı ve diğer servisler container'da, RBI backend IDE'den (local profili) çalışır.
+#
+#   docker compose stop rbi-backend
+#   docker compose -f docker-compose.yml -f docker-compose.debug-rbi.yml up -d
+#
+# RBI backend .env'deki RBI_API_PORT (HTTP) ve INGEST_TCP_PORT / INGEST_UDP_PORT (mesaj girişi) portlarında
+# dinler (rbi/backend/src/main/resources/application-local.yml); container'lar host'taki uygulamaya yönlenir.
+# Container moduna dönmek için: docker compose up -d
+services:
+  rbi-backend:
+    # Profil verilmediği sürece bu override ile rbi-backend container'ı başlatılmaz
+    profiles: ["container-rbi-backend"]
+
+  rbi-frontend:
+    environment:
+      API_UPSTREAM: http://host.docker.internal:${RBI_API_PORT:-8080}

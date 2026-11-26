@@ -1,29 +1,16 @@
-// RBI backend servisi.
+// RBI backend servisi (Gradle projesi :rbi-backend, klasör rbi/backend).
 // - HTTP API (WebFlux, 8080): radar kayıtlarını listeleme/detay
 // - Mesaj girişi (Reactor Netty): TCP 9000 (4 byte uzunluk önekli çerçeve), UDP 9001 (datagram başına mesaj)
 // - Veri: MongoDB (reactive driver), koleksiyon radar_records
 //
-// Plugin sürümleri kök build.gradle.kts'de tanımlıdır.
-//   Çalıştırılabilir jar:  ./gradlew :rbi:bootJar   -> rbi/build/libs/rbi-<version>.jar
-//   Testler:               ./gradlew :rbi:test      (Testcontainers MongoDB; Docker gerekir)
+// Plugin sürümleri ve ortak ayarlar (JDK 25, Kotlin derleyici seçenekleri, JUnit, jar) kök build.gradle.kts'dedir.
+//   Çalıştırılabilir jar:  ./gradlew :rbi-backend:bootJar   -> rbi/backend/build/libs/rbi-backend-<version>.jar
+//   Testler:               ./gradlew :rbi-backend:test      (Testcontainers MongoDB; Docker gerekir)
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
     kotlin("jvm")
     kotlin("plugin.spring")
-}
-
-group = "com.seirs"
-version = "0.0.1-SNAPSHOT"
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-}
-
-repositories {
-    mavenCentral()
 }
 
 dependencies {
@@ -43,19 +30,4 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
-
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
-    }
-}
-
-tasks.withType<Test> {
-    useJUnitPlatform()
-}
-
-// Sadece çalıştırılabilir (boot) jar üretilir; Dockerfile build/libs/rbi-*.jar ile tek dosya bekler
-tasks.named<Jar>("jar") {
-    enabled = false
 }

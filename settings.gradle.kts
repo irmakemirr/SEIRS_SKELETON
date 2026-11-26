@@ -1,7 +1,26 @@
 // SEIRS monorepo.
-// Her servis kendi klasöründe bir Gradle modülüdür (src, build.gradle.kts, Dockerfile).
-// Yeni servis eklemek için klasörünü oluşturup buraya include etmek yeterli.
+//
+// Klasör yapısı (ürün / katman):
+//   rbi/backend   -> Gradle projesi :rbi-backend   (Kotlin, Spring Boot 4, reactive MongoDB)
+//   rbi/frontend  -> statik arayüz (nginx), Gradle dışı
+//   rkb/backend   -> Gradle projesi :rkb-backend   (Kotlin, Spring Boot 4) — bazı servisler için RBI backend'e HTTP ile bağımlı
+//   rkb/frontend  -> statik arayüz (nginx), Gradle dışı
+//
+// Proje adları klasörden bağımsız ve benzersiz tutulur (":rbi-backend", ":rkb-backend"):
+// IntelliJ modül adları ve jar adları çakışmaz, görevler kısa yazılır (./gradlew :rkb-backend:bootRun).
+// Yeni servis eklemek için aşağıdaki listeye "proje adı" to "klasör" satırı eklemek yeterli.
 rootProject.name = "seirs"
 
-// RBI backend servisi (Kotlin, Spring Boot 4, reactive MongoDB)
-include("rbi")
+val modules = mapOf(
+    "rbi-backend" to "rbi/backend",
+)
+
+modules.forEach { (name, dir) ->
+    // Docker imajları build context'e yalnızca kendi modülünü kopyalar (örn. rbi/Dockerfile rkb/'yi görmez).
+    // Gradle 9 olmayan klasörlü projeye izin vermediği için, klasörü bulunmayan modül atlanır.
+    // Yerelde/CI'da tüm klasörler mevcut olduğundan her şey dahil edilir.
+    if (file(dir).isDirectory) {
+        include(name)
+        project(":$name").projectDir = file(dir)
+    }
+}

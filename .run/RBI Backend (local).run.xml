@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="RBI App (local)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+  <configuration default="false" name="RBI Backend (local)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
     <option name="ACTIVE_PROFILES" value="local" />
-    <module name="seirs.rbi.main" />
+    <module name="seirs.rbi-backend.main" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.seirs.radar.RadarRecordsApplicationKt" />
     <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$" />
     <method v="2">
