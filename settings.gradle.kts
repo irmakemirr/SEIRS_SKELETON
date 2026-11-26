@@ -5,6 +5,7 @@
 //   rbi/frontend  -> statik arayüz (nginx), Gradle dışı
 //   rkb/backend   -> Gradle projesi :rkb-backend   (Kotlin, Spring Boot 4) — bazı servisler için RBI backend'e HTTP ile bağımlı
 //   rkb/frontend  -> statik arayüz (nginx), Gradle dışı
+//   common        -> Gradle projesi :common         (ortak Kotlin kütüphanesi; tüm backend'ler kullanır)
 //
 // Proje adları klasörden bağımsız ve benzersiz tutulur (":rbi-backend", ":rkb-backend"):
 // IntelliJ modül adları ve jar adları çakışmaz, görevler kısa yazılır (./gradlew :rkb-backend:bootRun).
@@ -14,6 +15,8 @@ rootProject.name = "seirs"
 val modules = mapOf(
     "rbi-backend" to "rbi/backend",
     "rkb-backend" to "rkb/backend",
+    // Ortak kütüphane (boot jar değil, düz jar): backend'ler implementation(project(":common")) ile kullanır
+    "common" to "common",
 )
 
 modules.forEach { (name, dir) ->

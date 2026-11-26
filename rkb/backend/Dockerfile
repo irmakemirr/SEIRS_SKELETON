@@ -2,8 +2,7 @@
 #
 # Build context: REPO KÖKÜ olmalı (Gradle wrapper ve kök build dosyaları kökte):
 #   docker build -f rkb/backend/Dockerfile -t seirs-rkb-backend .
-# Yalnızca rkb/backend kopyalanır; settings.gradle.kts klasörü olmayan modülleri (rbi/...) atlar.
-# (İleride ortak bir sözleşme modülü eklenirse onun klasörü de buraya COPY edilmelidir.)
+# Yalnızca common/ ve rkb/backend kopyalanır; settings.gradle.kts klasörü olmayan modülleri (rbi/...) atlar.
 #
 # Çalışma zamanı ortam değişkenleri:
 #   RBI_BASE_URL  (zorunlu) RBI backend kök adresi, örn. http://rbi-backend:8080 (compose) / https://rbi.<ortam>
@@ -19,6 +18,8 @@ FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
+COPY common/build.gradle.kts common/
+COPY common/src common/src
 COPY rkb/backend/build.gradle.kts rkb/backend/
 COPY rkb/backend/src rkb/backend/src
 # Gradle önbelleği rbi/backend/Dockerfile ile aynı "radar-gradle" cache mount'unu paylaşır (id değiştirilmemeli).

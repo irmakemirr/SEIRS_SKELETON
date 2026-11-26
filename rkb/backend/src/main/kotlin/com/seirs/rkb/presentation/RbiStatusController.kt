@@ -1,5 +1,6 @@
 package com.seirs.rkb.presentation
 
+import com.seirs.common.web.UpstreamServiceException
 import com.seirs.rkb.external.rbi.RbiClient
 import org.slf4j.LoggerFactory
 import org.springframework.web.bind.annotation.GetMapping
@@ -23,7 +24,7 @@ class RbiStatusController(private val rbiClient: RbiClient) {
     suspend fun status(): RbiStatusResponse =
         try {
             RbiStatusResponse(reachable = true, status = rbiClient.health())
-        } catch (ex: Exception) {
+        } catch (ex: UpstreamServiceException) {
             log.warn("RBI backend unreachable: {}", ex.message)
             RbiStatusResponse(reachable = false, status = "UNREACHABLE")
         }

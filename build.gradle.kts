@@ -1,4 +1,4 @@
-// Kök build: plugin sürümlerini tek yerde tanımlar ve tüm Kotlin/Spring Boot backend modüllerinin
+// Kök build: plugin sürümlerini tek yerde tanımlar ve tüm Kotlin modüllerinin (backend'ler + common)
 // ortak ayarlarını (JDK, derleyici seçenekleri, test, jar) uygular. Kendisi bir şey derlemez.
 // Modüller (rbi/backend, rkb/backend) plugin'leri sürüm vermeden uygular; sadece bağımlılıklarını yazar.
 //
@@ -6,11 +6,11 @@
 //   Tümünü derle:  ./gradlew build                 (testler Testcontainers kullanır; Docker gerekir)
 //   RBI jar:       ./gradlew :rbi-backend:bootJar  -> rbi/backend/build/libs/rbi-backend-<version>.jar
 //   RKB jar:       ./gradlew :rkb-backend:bootJar  -> rkb/backend/build/libs/rkb-backend-<version>.jar
-//   Test:          ./gradlew :rbi-backend:test  /  ./gradlew :rkb-backend:test
+//   Test:          ./gradlew :rbi-backend:test  /  ./gradlew :rkb-backend:test  /  ./gradlew :common:test
 //
 // DevOps önerisi (CI): ürünler farklı makinelere ayrı deploy edildiği için pipeline'lar path filtresiyle
 // ayrılabilir: rbi/** -> :rbi-backend:build + rbi imajları, rkb/** -> :rkb-backend:build + rkb imajları.
-// Kök Gradle dosyaları (settings/build.gradle.kts, gradle/**) değiştiğinde ikisi de tetiklenmeli.
+// common/** ve kök Gradle dosyaları (settings/build.gradle.kts, gradle/**) değiştiğinde ikisi de tetiklenmeli.
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {

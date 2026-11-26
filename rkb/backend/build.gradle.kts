@@ -8,9 +8,8 @@
 //   Çalıştırılabilir jar:  ./gradlew :rkb-backend:bootJar   -> rkb/backend/build/libs/rkb-backend-<version>.jar
 //   Testler:               ./gradlew :rkb-backend:test
 //
-// İleride RBI ile ortak DTO/sözleşme paylaşılmak istenirse rbi/ altında ayrı bir kütüphane modülü
-// (örn. rbi/api-contract, kotlin("jvm") + java-library) açılıp buraya implementation(project(":rbi-api-contract"))
-// eklenebilir; rbi-backend'in kendisine (boot jar) proje bağımlılığı verilmemelidir.
+// Ortak kod :common modülünden gelir (hata modeli vb.). RBI ile DTO/sözleşme paylaşımı büyürse ayrı bir
+// rbi/api-contract modülü açılabilir; rbi-backend'in kendisine (boot jar) proje bağımlılığı verilmemelidir.
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
@@ -19,6 +18,8 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":common"))
+
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     // Spring Boot 4: WebClient.Builder auto-config (codec, observability) ayrı modüldedir; RBI istemcisi için
     implementation("org.springframework.boot:spring-boot-starter-webclient")

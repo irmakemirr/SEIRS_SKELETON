@@ -5,6 +5,7 @@ import com.seirs.radar.application.RadarRecordService
 import com.seirs.radar.data.Anchor
 import com.seirs.radar.data.Direction
 import com.seirs.radar.data.RadarRecordCriteria
+import com.seirs.common.web.BadRequestException
 import org.bson.types.ObjectId
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -38,10 +39,10 @@ class RadarRecordController(private val service: RadarRecordService) {
         @RequestParam(defaultValue = AnchorPageRequest.DEFAULT_SIZE.toString()) size: Int,
     ): RadarPageResponse {
         if (size !in 1..AnchorPageRequest.MAX_SIZE) {
-            throw InvalidRequestException("size must be between 1 and ${AnchorPageRequest.MAX_SIZE}")
+            throw BadRequestException("size must be between 1 and ${AnchorPageRequest.MAX_SIZE}")
         }
         if ((anchorId == null) != (anchorValue == null)) {
-            throw InvalidRequestException("anchorId and anchorValue must be provided together")
+            throw BadRequestException("anchorId and anchorValue must be provided together")
         }
         val anchor = anchorId?.let { Anchor(parseObjectId(it, "anchorId"), anchorValue!!) }
 
@@ -64,5 +65,5 @@ class RadarRecordController(private val service: RadarRecordService) {
         service.getDetail(parseObjectId(id, "id")).toResponse()
 
     private fun parseObjectId(value: String, name: String): ObjectId =
-        if (ObjectId.isValid(value)) ObjectId(value) else throw InvalidRequestException("$name is not a valid ObjectId")
+        if (ObjectId.isValid(value)) ObjectId(value) else throw BadRequestException("$name is not a valid ObjectId")
 }

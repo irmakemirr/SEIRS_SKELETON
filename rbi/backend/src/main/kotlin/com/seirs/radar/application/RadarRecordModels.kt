@@ -1,5 +1,6 @@
 package com.seirs.radar.application
 
+import com.seirs.common.web.NotFoundException
 import com.seirs.radar.data.Anchor
 import com.seirs.radar.data.RadarMessage
 import com.seirs.radar.data.RadarRecordDocument
@@ -37,4 +38,5 @@ data class RadarRecordDetail(
     val decodedFields: List<DecodedField>,
 )
 
-class RadarRecordNotFoundException(val id: ObjectId) : RuntimeException("Radar record not found: $id")
+/** 404 ProblemDetail'e :common'daki CommonApiExceptionHandler çevirir. */
+class RadarRecordNotFoundException(val id: ObjectId) : NotFoundException("Radar record not found: $id")
