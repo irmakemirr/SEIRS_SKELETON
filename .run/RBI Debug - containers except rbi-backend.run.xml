@@ -1,27 +1,20 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Debug RKB - containers except rkb-backend" type="docker-deploy" factoryName="docker-compose.yml" server-name="Docker">
+  <configuration default="false" name="RBI Debug - containers except rbi-backend" type="docker-deploy" factoryName="docker-compose.yml" server-name="Docker">
     <deployment type="docker-compose.yml">
       <settings>
         <option name="envFilePath" value="" />
-        <option name="envFilePaths">
-          <list>
-            <option value="" />
-          </list>
-        </option>
         <option name="secondarySourceFiles">
           <list>
-            <option value="docker-compose.debug-rkb.yml" />
+            <option value="rbi/docker-compose.debug.yml" />
           </list>
         </option>
         <option name="services">
           <list>
             <option value="mongo" />
-            <option value="rbi-backend" />
             <option value="rbi-frontend" />
-            <option value="rkb-frontend" />
           </list>
         </option>
-        <option name="sourceFilePath" value="docker-compose.yml" />
+        <option name="sourceFilePath" value="rbi/docker-compose.yml" />
       </settings>
     </deployment>
     <method v="2" />

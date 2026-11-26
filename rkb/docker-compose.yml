@@ -1,0 +1,45 @@
+# RKB — yerel geliştirme ortamı (compose projesi "rkb"; klasör adından gelir).
+# RBI'den bağımsızdır: prod'da RBI ayrı makinede olduğu için RKB, RBI'ye compose ağı üzerinden değil
+# RBI'nin host'a yayınladığı port üzerinden (host.docker.internal:RBI_API_PORT) erişir.
+# RBI ister container'da (rbi/docker-compose.yml) ister IDE'de çalışsın adres aynıdır.
+#
+# Servisler:
+#   rkb-backend   RKB backend (backend/Dockerfile). HTTP API 8080. Bazı servisler için RBI_BASE_URL'e bağlanır.
+#   rkb-frontend  RKB arayüzü (nginx, frontend/). /api isteklerini kendi backend'ine (rkb-backend) iletir.
+#
+# Değişkenler bu klasördeki .env dosyasından okunur (şablon: .env.example).
+# Opsiyonel: RKB_API_PORT (8081), RKB_FE_PORT (3001), RBI_API_PORT (8080; RBI'nin bu makinedeki host portu)
+#
+# Çalıştırma (repo kökünden):  docker compose -f rkb/docker-compose.yml up -d --build
+#            (rkb/ içinden):   docker compose up -d --build
+# RBI'ye ihtiyaç duyan uçlar için RBI de ayakta olmalı (docker compose -f rbi/docker-compose.yml up -d).
+# IDE'den debug: docker-compose.debug.yml başlığına bakın.
+#
+# DevOps önerileri (CI/CD delivery ekibi kapsamında değildir):
+#  - Bu dosya RKB makinesi için deploy tanımının başlangıç noktası olabilir. Uzak ortamda RBI_BASE_URL
+#    doğrudan RBI adresiyle verilmeli (örn. https://rbi.<ortam>); host.docker.internal yalnızca yereldir.
+#  - İmajlar: seirs-rkb-backend (context repo kökü, -f rkb/backend/Dockerfile), seirs-rkb-frontend (context rkb/frontend).
+#  - Pipeline tetikleme: rkb/**, common/** ve kök Gradle dosyaları. Test: ./gradlew :rkb-backend:test.
+#  - RBI API değişikliklerinde önce RBI deploy edilmeli (geriye uyumlu sürümleme: /api/v1).
+#  - Ürünler arası trafik için TLS / servis kimlik doğrulaması (mTLS ya da token) değerlendirilmeli.
+#  - RKB health'i RBI'ye bağlı değildir; RBI kesintisi RKB'yi restart döngüsüne sokmaz.
+services:
+  rkb-backend:
+    build:
+      context: ..               # Gradle wrapper, kök build dosyaları ve common/ repo kökünde
+      dockerfile: rkb/backend/Dockerfile
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Linux Docker Engine için; Docker Desktop'ta zaten tanımlı
+    environment:
+      RBI_BASE_URL: http://host.docker.internal:${RBI_API_PORT:-8080}
+    ports:
+      - "${RKB_API_PORT:-8081}:8080"
+
+  rkb-frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://rkb-backend:8080
+    ports:
+      - "${RKB_FE_PORT:-3001}:80"

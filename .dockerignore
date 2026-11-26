@@ -9,8 +9,9 @@ build
 .idea
 *.iml
 .run
-.env
 .git
-# Frontend'ler kendi klasörlerini context olarak kullanır; Mongo init script'i compose ile mount edilir
+**/.env
+# Frontend'ler kendi klasörlerini context olarak kullanır; compose/docker dosyaları imaja girmez
 */frontend
-docker
+*/docker
+*/docker-compose*.yml

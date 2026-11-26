@@ -1,0 +1,21 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="RKB Debug - containers except rkb-backend" type="docker-deploy" factoryName="docker-compose.yml" server-name="Docker">
+    <deployment type="docker-compose.yml">
+      <settings>
+        <option name="envFilePath" value="" />
+        <option name="secondarySourceFiles">
+          <list>
+            <option value="rkb/docker-compose.debug.yml" />
+          </list>
+        </option>
+        <option name="services">
+          <list>
+            <option value="rkb-frontend" />
+          </list>
+        </option>
+        <option name="sourceFilePath" value="rkb/docker-compose.yml" />
+      </settings>
+    </deployment>
+    <method v="2" />
+  </configuration>
+</component>
