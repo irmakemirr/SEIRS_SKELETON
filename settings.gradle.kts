@@ -13,6 +13,7 @@ rootProject.name = "seirs"
 
 val modules = mapOf(
     "rbi-backend" to "rbi/backend",
+    "rkb-backend" to "rkb/backend",
 )
 
 modules.forEach { (name, dir) ->

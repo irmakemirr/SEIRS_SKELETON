@@ -17,6 +17,8 @@
           <list>
             <option value="mongo" />
             <option value="rbi-frontend" />
+            <option value="rkb-backend" />
+            <option value="rkb-frontend" />
           </list>
         </option>
         <option name="sourceFilePath" value="docker-compose.yml" />

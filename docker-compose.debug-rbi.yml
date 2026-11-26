@@ -14,3 +14,8 @@ services:
   rbi-frontend:
     environment:
       API_UPSTREAM: http://host.docker.internal:${RBI_API_PORT:-8080}
+
+  # Container'daki RKB backend, IDE'de çalışan RBI'ye host üzerinden bağlanır
+  rkb-backend:
+    environment:
+      RBI_BASE_URL: http://host.docker.internal:${RBI_API_PORT:-8080}
