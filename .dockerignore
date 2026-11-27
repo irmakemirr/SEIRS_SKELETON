@@ -1,13 +1,17 @@
-# Build context repo köküdür (rbi/Dockerfile). Derlemeye gerekmeyen her şey dışarıda tutulur.
+# Backend imajlarının build context'i repo köküdür (rbi/backend/Dockerfile, rkb/backend/Dockerfile).
+# Derlemeye gerekmeyen her şey dışarıda tutulur.
 .gradle
 **/.gradle
 build
 **/build
 .kotlin
+**/.kotlin
 .idea
 *.iml
 .run
-.env
-# Frontend kendi klasörünü context olarak kullanır; Mongo init script'i compose ile mount edilir
-frontend
-docker
+.git
+**/.env
+# Frontend'ler kendi klasörlerini context olarak kullanır; compose/docker dosyaları imaja girmez
+*/frontend
+*/docker
+*/docker-compose*.yml

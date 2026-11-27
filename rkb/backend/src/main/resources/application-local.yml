@@ -1,0 +1,16 @@
+# IDE'den (container dışında) çalıştırma profili.
+# Portlar docker compose ile aynı, rkb/.env dosyasından okunur.
+# Çalışma dizini repo kökü (IntelliJ) veya rkb/backend/ (./gradlew :rkb-backend:bootRun) olabilir; ikisi de denenir.
+# RBI backend ister container'da ister IDE'de çalışsın host'ta RBI_API_PORT'tan yayınlanır, adres değişmez.
+spring:
+  config:
+    import:
+      - optional:file:rkb/.env[.properties]
+      - optional:file:../.env[.properties]
+
+server:
+  port: ${RKB_API_PORT:8081}
+
+rkb:
+  rbi:
+    base-url: http://127.0.0.1:${RBI_API_PORT:8080}

@@ -1,0 +1,77 @@
+# RBI — yerel geliştirme ortamı (compose projesi "rbi"; klasör adından gelir).
+# RKB'den bağımsızdır: prod'da olduğu gibi kendi başına ayağa kalkar. RKB, RBI'ye bu dosyanın host'a
+# yayınladığı RBI_API_PORT üzerinden erişir (bkz. rkb/docker-compose.yml) — makineler ayrıymış gibi.
+#
+# Servisler:
+#   mongo         MongoDB 8.0; veri "mongo-data" volume'unda. İlk açılışta docker/mongo/mongo-init.js (imaja gömülü)
+#                 radar DB'sine readWrite yetkili uygulama kullanıcısını oluşturur (sadece boş volume'da çalışır).
+#   rbi-backend   RBI backend (backend/Dockerfile). HTTP API 8080, radar mesaj girişi 9000/tcp + 9001/udp.
+#   rbi-frontend  RBI kayıt arayüzü (nginx, frontend/). /api isteklerini API_UPSTREAM'e iletir.
+#
+# Değişkenler bu klasördeki .env dosyasından okunur (şablon: .env.example). Gerekli olanlar:
+#   MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+# Opsiyonel host portları: RBI_API_PORT (8080), RBI_FE_PORT (3000), MONGO_PORT (27017),
+#   INGEST_TCP_PORT (9000), INGEST_UDP_PORT (9001)
+#
+# Çalıştırma (repo kökünden):  docker compose -f rbi/docker-compose.yml up -d --build
+#            (rbi/ içinden):   docker compose up -d --build
+# IDE'den debug: docker-compose.debug.yml başlığına bakın.
+# Not: build'ler BuildKit gerektirir (Gradle önbelleği için RUN --mount kullanılır).
+#
+# DevOps önerileri (CI/CD delivery ekibi kapsamında değildir):
+#  - Bu dosya RBI makinesi için deploy tanımının (compose/Helm vb.) başlangıç noktası olabilir;
+#    servis adları ve ortam değişkenleri korunursa yerel/uzak fark yalnızca adresler ve secret'lar olur.
+#  - İmajlar: seirs-rbi-backend (context repo kökü, -f rbi/backend/Dockerfile), seirs-rbi-frontend (context rbi/frontend).
+#  - Pipeline tetikleme: rbi/**, common/** ve kök Gradle dosyaları (settings/build.gradle.kts, gradle/**).
+#  - Testler: ./gradlew :rbi-backend:test (Testcontainers; CI ajanında Docker gerekir).
+#  - RKB makinesinden 8080'e erişim açılmalı; 9000/9001 yalnızca radar kaynaklarına; Mongo dışarı açılmamalı.
+#  - Prod'da secret'lar .env yerine secret yöneticisinden (Vault, K8s Secret vb.) verilmeli.
+services:
+  mongo:
+    build: ./docker/mongo     # mongo:8.0 + init script (bind mount yok, host file sharing gerekmez)
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: radar
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    # Sadece localhost'a açık (Compass ve IDE'den çalışan uygulama için); dış ağa açılmaz
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  rbi-backend:
+    build:
+      context: ..               # Gradle wrapper, kök build dosyaları ve common/ repo kökünde
+      dockerfile: rbi/backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      SPRING_MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/radar?authSource=radar
+    ports:
+      - "${RBI_API_PORT:-8080}:8080"
+      # Radar mesaj girişi. TCP: her mesaj 4 byte big-endian uzunluk önekli; UDP: datagram başına bir mesaj
+      - "${INGEST_TCP_PORT:-9000}:9000/tcp"
+      - "${INGEST_UDP_PORT:-9001}:9001/udp"
+
+  rbi-frontend:
+    build: ./frontend
+    restart: unless-stopped
+    # rbi-backend'e depends_on yok: nginx upstream'i istek anında çözer (backend kapalıyken 502 döner, açılınca bağlanır)
+    environment:
+      API_UPSTREAM: http://rbi-backend:8080
+    ports:
+      - "${RBI_FE_PORT:-3000}:80"
+
+volumes:
+  mongo-data:

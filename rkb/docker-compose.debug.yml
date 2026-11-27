@@ -1,0 +1,18 @@
+# RKB debug modu: frontend container'da, RKB backend IDE'den (local profili) çalışır.
+#
+#   docker compose -f rkb/docker-compose.yml -f rkb/docker-compose.debug.yml up -d
+#   (çalışan rkb-backend container'ı varsa önce: docker compose -f rkb/docker-compose.yml stop rkb-backend)
+#
+# RKB backend rkb/.env'deki RKB_API_PORT'ta dinler ve RBI'ye http://127.0.0.1:<RBI_API_PORT> ile bağlanır
+# (rkb/backend/src/main/resources/application-local.yml).
+# Container moduna dönmek için: docker compose -f rkb/docker-compose.yml up -d
+services:
+  rkb-backend:
+    # Profil verilmediği sürece bu override ile rkb-backend container'ı başlatılmaz
+    profiles: ["container-rkb-backend"]
+
+  rkb-frontend:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      API_UPSTREAM: http://host.docker.internal:${RKB_API_PORT:-8081}

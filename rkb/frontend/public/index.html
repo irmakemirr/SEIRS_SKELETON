@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RKB</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
+    .ok { color: #1a7f37; } .err { color: #c62828; }
+  </style>
+</head>
+<body>
+  <h1>RKB</h1>
+  <p>İskelet arayüz. RBI bağlantı durumu (RKB backend üzerinden):
+    <strong id="rbi-status">kontrol ediliyor…</strong></p>
+  <script>
+    const el = document.getElementById('rbi-status');
+    fetch('/api/v1/rbi-status')
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('RKB backend HTTP ' + r.status)))
+      .then(d => { el.textContent = d.reachable ? 'erişilebilir (' + d.status + ')' : 'erişilemiyor';
+                   el.className = d.reachable ? 'ok' : 'err'; })
+      .catch(e => { el.textContent = e.message; el.className = 'err'; });
+  </script>
+</body>
+</html>

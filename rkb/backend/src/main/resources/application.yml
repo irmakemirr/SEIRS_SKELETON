@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: rkb
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+rkb:
+  rbi:
+    # RBI backend kök adresi. Container/uzak ortamda RBI_BASE_URL ile verilir
+    # (compose: http://rbi-backend:8080; prod: RBI makinesinin adresi — DevOps tarafından sağlanır).
+    base-url: ${RBI_BASE_URL:http://localhost:8080}
+    connect-timeout: 2s
+    response-timeout: 5s
