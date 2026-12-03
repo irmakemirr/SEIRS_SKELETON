@@ -30,9 +30,9 @@ flowchart TB
     User -->|"HTTP 3001"| RKB_FE
     User -->|"HTTP 3000"| RBI_FE
     RKB_BE -->|"HTTP · RBI_BASE_URL"| RBI_BE
-    RBI_BE -.->|"Asıl proje · TCP 8081"| MRY
+    RBI_BE -.->|" TCP 8081"| MRY
 ```
 
-Referans projede `rbi-backend`, simülatör verisi için TCP **9000** ve UDP **9001** dinler. RKB, RBI API’sine Docker hostunda yayımlanan port üzerinden erişir. [RBI Compose](../rbi/docker-compose.yml) · [RKB Compose](../rkb/docker-compose.yml)
+RKB, RBI API’sine Docker hostunda yayımlanan port üzerinden erişir. [RBI Compose](../rbi/docker-compose.yml) · [RKB Compose](../rkb/docker-compose.yml)
 
 Kesik ok, asıl projede `rbi-backend`’in **MRY:8081** bağlantısını başlattığı varsayımını gösterir.
