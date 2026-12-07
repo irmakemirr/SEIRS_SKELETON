@@ -33,6 +33,8 @@ The Dockerized simulator stands in for MRY in the reference environment. Set `RA
 
 Standalone simulator runs use the default Compose network settings. The TCP listener binds to loopback by default, and UDP messages can reach RBI's published UDP port through `host.docker.internal`.
 
+The simulator browser tab schedules periodic sends. Each one-shot or periodic send calls `POST /api/messages/{id}/send`. The simulator backend sends one message per request. TCP sends use the connection accepted by the listener and return an error while RBI is disconnected. The browser keeps sending at the configured interval after errors, and delivery resumes when RBI reconnects. Closing the tab stops its schedules. UDP uses its own destination.
+
 Send TCP messages in **Fields + body** mode and set the message type. The example sequence expects `SIM_OPEN`, `SIM_IDENTIFY`, and `SIM_READY` within five seconds of `SIM_OPEN`. The threshold expects any two distinct types from `SIM_HELLO`, `SIM_STATUS`, and `SIM_CAPABILITIES` within three seconds of its first match.
 
 Configure message types, durations, thresholds, and replies under `radar.mry.handshake` in [application.yml](backend/src/main/resources/application.yml). An expectation advances silently by default. Set `echo: true` to return the incoming payload bytes, or set `reply` to the ID of a custom reply. Each custom reply defines its message name, type, code, optional subcode, and optional hex body. It inherits radar ID and radar type from the request. The codec encodes the complete reference message with direction `SENT` before TCP framing. The simulator displays the latest reply in hex.
