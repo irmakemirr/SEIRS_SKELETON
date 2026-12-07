@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: radar-simulator
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
+
+server:
+  port: 3100
+
+sim:
+  target:
+    # UDP ingest destination, editable from the simulator UI.
+    host: ${SIM_TARGET_HOST:localhost}
+    udp-port: ${SIM_TARGET_UDP_PORT:9001}
+
+  presets:
+    messages:
+      - name: 01 SIM_OPEN
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Open, message-type: SIM_OPEN, message-code: 101, direction: RECEIVED }
+      - name: 02 SIM_IDENTIFY
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Identify, message-type: SIM_IDENTIFY, message-code: 102, direction: RECEIVED }
+      - name: 03 SIM_READY
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Ready, message-type: SIM_READY, message-code: 103, direction: RECEIVED }
+      - name: 04 SIM_HELLO
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Hello, message-type: SIM_HELLO, message-code: 104, direction: RECEIVED }
+      - name: 05 SIM_STATUS
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Status, message-type: SIM_STATUS, message-code: 105, direction: RECEIVED }
+      - name: 06 SIM_CAPABILITIES
+        protocol: TCP
+        period-ms: 1000
+        mode: FIELDS
+        header: { radar-id: SIM-1, radar-type: SIMULATOR, message-name: Capabilities, message-type: SIM_CAPABILITIES, message-code: 106, direction: RECEIVED }
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

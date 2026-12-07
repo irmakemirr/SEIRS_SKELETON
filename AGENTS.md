@@ -15,6 +15,7 @@ SEIRS is a reference implementation for an intranet project. This repository doc
 | --- | --- | --- |
 | `rbi/` | Radar record ingestion, storage, and browsing | [RBI agent guide](rbi/AGENTS.md) |
 | `rkb/` | Independent application scaffold with an HTTP connection to RBI | [RKB agent guide](rkb/AGENTS.md) |
+| `simulator/` | Dockerized MRY stand-in for local RBI development | [RBI simulator setup](rbi/TECHNICAL.md) |
 | `common/` | Shared web errors and Spring Boot auto-configuration | [Common build](common/build.gradle.kts) |
 | `document/` | Project architecture documentation | [Container diagram](document/container-diagram.md) |
 
