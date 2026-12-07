@@ -1,0 +1,6 @@
+services:
+  rbi-backend:
+    environment:
+      RADAR_SIMULATOR_ENABLED: "true"
+      RADAR_SIMULATOR_HOST: simulator
+      RADAR_SIMULATOR_PORT: ${SIM_LISTENER_PORT:-9100}

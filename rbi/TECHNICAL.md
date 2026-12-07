@@ -9,6 +9,8 @@ Backend sources live under `backend/src/main/kotlin/com/seirs/radar/`.
 | HTTP API and DTOs | `records/http/RadarRecordController.kt` and `records/http/RadarRecordDtos.kt` |
 | Record operations and detail decoding hook | `records/application/RadarRecordService.kt` and `records/application/RadarMessageDecoder.kt` |
 | Reference ingest | `records/ingest/RadarIngestListeners.kt` and `records/ingest/RadarMessageIngest.kt` |
+| Local TCP connection | `external/simulator/SimulatorConnection.kt` |
+| Handshake rules and state machine | `external/simulator/SimulatorHandshakeConfiguration.kt`, `external/simulator/handshake/HandshakeRules.kt`, and `external/simulator/handshake/Handshake.kt` |
 | Persistence and pagination | `records/persistence/RadarRecordDocument.kt` and `records/persistence/RadarRecordQueryRepository.kt` |
 
 The [reference message codec](message-parser/src/main/kotlin/com/seirs/radar/parser/SimulatorMessageCodec.kt) lives in the sibling `message-parser/` source directory. The backend compiles those sources into its main source set. The ingest adapter maps the parsed header and raw bytes to `NewRadarRecord` and passes it to `RadarRecordService`, which owns persistence.
@@ -22,6 +24,18 @@ The browser UI lives in `frontend/public/index.html` and `frontend/public/record
 - [Compose](docker-compose.yml) runs the backend, Nginx frontend, and MongoDB 8. MongoDB data persists in the `mongo-data` volume. Nginx proxies `/api/` to `rbi-backend:8080`.
 - Use [.env.example](.env.example) to find local port and database settings. RKB reaches RBI via the published backend API port when both stacks run locally.
 
+## Local simulator handshake
+
+Run the local simulator and RBI on the same host. Start listening from the simulator UI on port `9100`, and run RBI with `RADAR_SIMULATOR_ENABLED=true`. Use `RADAR_SIMULATOR_PORT` when selecting a different port. RBI connects to the loopback listener and retries while it is unavailable. The RBI log reports `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
+
+For the local Docker setup, layer `rbi/docker-compose.simulator.yml` over the RBI Compose file and `simulator/docker-compose.handshake.yml` over the simulator Compose file. Start the RBI project first so Docker creates `rbi_default`. The simulator joins that network, where RBI connects to the Docker service name `simulator`. The listener stays on the Docker network. Use the same `SIM_LISTENER_PORT` for both Compose projects and the simulator UI.
+
+Send TCP messages in **Fields + body** mode and set the message type. The example sequence expects `SIM_OPEN`, `SIM_IDENTIFY`, and `SIM_READY` within five seconds of `SIM_OPEN`. The threshold expects any two distinct types from `SIM_HELLO`, `SIM_STATUS`, and `SIM_CAPABILITIES` within three seconds of its first match.
+
+Configure message types, durations, thresholds, and replies under `radar.simulator.handshake` in [application.yml](backend/src/main/resources/application.yml). An expectation advances silently by default. Set `echo: true` to return the incoming payload bytes, or set `reply` to the ID of a custom reply. Each custom reply defines its message name, type, code, optional subcode, and optional hex body. It inherits radar ID and radar type from the request. The codec encodes the complete reference message with direction `SENT` before TCP framing. The simulator displays the latest reply in hex.
+
+The configuration compiles into the Kotlin DSL when the client is constructed. When a message advances multiple rules, a configured reply takes precedence over an echo. An expired attempt clears the affected rule so its next match can open a new window.
+
 ## Verification
 
-Run `:rbi-backend:test` with the root Gradle wrapper. The controller, service, and ingest integration tests use MongoDB Testcontainers and require Docker. `SimulatorHeaderParserTest` covers reference header parsing independently.
+Run `:rbi-backend:test` with the root Gradle wrapper. The controller, service, and ingest integration tests use MongoDB Testcontainers and require Docker. `SimulatorHeaderParserTest` covers reference header parsing and `SimulatorConnectionTest` checks the configured replies on a loopback TCP socket.
