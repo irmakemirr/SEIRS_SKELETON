@@ -15,7 +15,6 @@ management:
 
 radar:
   simulator:
-    enabled: false
     host: 127.0.0.1
     port: 9100
     connect-timeout: 3s

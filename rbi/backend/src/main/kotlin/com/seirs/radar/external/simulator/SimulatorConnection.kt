@@ -23,7 +23,7 @@ import reactor.netty.tcp.TcpClient
 import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 
-enum class SimulatorConnectionStatus { DISABLED, DISCONNECTED, CONNECTED, HANDSHAKE }
+enum class SimulatorConnectionStatus { DISCONNECTED, CONNECTED, HANDSHAKE }
 
 internal class SimulatorConnection(
     private val simulator: SimulatorConnectionProperties,

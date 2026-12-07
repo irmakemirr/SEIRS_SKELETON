@@ -8,7 +8,6 @@ import com.seirs.radar.parser.SimulatorMessageCodec
 import com.seirs.radar.parser.SimulatorMessageHeader
 import com.seirs.radar.records.ingest.IngestProperties
 import com.seirs.radar.records.ingest.RadarMessageIngestor
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -86,7 +85,6 @@ internal data class SimulatorReply(
 }
 
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty("radar.simulator.enabled", havingValue = "true")
 @EnableConfigurationProperties(SimulatorConnectionProperties::class)
 internal class SimulatorHandshakeConfiguration {
     @Bean

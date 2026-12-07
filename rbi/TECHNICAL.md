@@ -26,9 +26,9 @@ The browser UI lives in `frontend/public/index.html` and `frontend/public/record
 
 ## Local simulator handshake
 
-Run the local simulator and RBI on the same host. Start listening from the simulator UI on port `9100`, and run RBI with `RADAR_SIMULATOR_ENABLED=true`. Use `RADAR_SIMULATOR_PORT` when selecting a different port. RBI connects to the loopback listener and retries while it is unavailable. The RBI log reports `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
+For host-based runs, start listening from the simulator UI on port `9100`. RBI connects to the loopback listener by default and retries in the background while it is unavailable. Use `RADAR_SIMULATOR_PORT` when selecting a different port. The RBI log reports `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
 
-For the local Docker setup, layer `rbi/docker-compose.simulator.yml` over the RBI Compose file and `simulator/docker-compose.handshake.yml` over the simulator Compose file. Start the RBI project first so Docker creates `rbi_default`. The simulator joins that network, where RBI connects to the Docker service name `simulator`. The listener stays on the Docker network. Use the same `SIM_LISTENER_PORT` for both Compose projects and the simulator UI.
+For the local Docker setup, set `RADAR_SIMULATOR_HOST=simulator` and `RADAR_SIMULATOR_PORT` in `rbi/.env`. Use the shared network settings from `simulator/.env.example` in `simulator/.env`. Match `SIM_LISTENER_PORT` to `RADAR_SIMULATOR_PORT`. Run `docker compose up -d` from `rbi/` first, then from `simulator/`. The simulator joins `rbi_default` and accepts connections once listening is enabled in the UI.
 
 Send TCP messages in **Fields + body** mode and set the message type. The example sequence expects `SIM_OPEN`, `SIM_IDENTIFY`, and `SIM_READY` within five seconds of `SIM_OPEN`. The threshold expects any two distinct types from `SIM_HELLO`, `SIM_STATUS`, and `SIM_CAPABILITIES` within three seconds of its first match.
 

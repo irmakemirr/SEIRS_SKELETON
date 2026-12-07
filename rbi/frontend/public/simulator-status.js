@@ -1,6 +1,5 @@
 const handshakeBadge = document.getElementById('simulator-handshake');
 const handshakeLabels = {
-  DISABLED: 'Simulator disabled',
   DISCONNECTED: 'Simulator disconnected',
   CONNECTED: 'Handshake pending',
   HANDSHAKE: '✓ Handshake complete',
