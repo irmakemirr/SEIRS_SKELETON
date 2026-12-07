@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar Simülatörü</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Radar Simülatörü</h1>
+  <span class="sub">Tanımlı mesajları TCP/UDP ile periyodik gönderir</span>
+</header>
+<main>
+  <section class="card">
+    <h2>TCP Listener</h2>
+    <form id="tcp-listener" class="form-grid">
+      <label>Listen port<input name="port" type="number" min="1" max="65535" value="9100" required></label>
+      <div class="actions"><button type="submit">Start listening</button></div>
+    </form>
+    <p id="tcp-listener-state" class="hint" aria-live="polite"></p>
+    <p id="tcp-handshake-state" class="hint" role="status">Handshake pending</p>
+    <p id="tcp-listener-error" class="status error" role="alert"></p>
+  </section>
+
+  <section class="card">
+    <h2>UDP target</h2>
+    <form id="target" class="form-grid">
+      <label>Host<input name="host" required></label>
+      <label>UDP port<input name="udpPort" type="number" min="1" max="65535" required></label>
+      <div class="actions"><button type="submit" class="secondary">Hedefi kaydet</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 id="form-title">Yeni mesaj</h2>
+    <form id="message" class="stack">
+      <div class="form-grid">
+        <label>Ad<input name="name" required maxlength="64" placeholder="Track raporu"></label>
+        <label>Protokol
+          <select name="protocol">
+            <option value="TCP">TCP</option>
+            <option value="UDP">UDP</option>
+          </select>
+        </label>
+        <label>Periyot (ms)<input name="periodMs" type="number" min="10" max="3600000" value="1000" required></label>
+        <label>İçerik
+          <select name="mode">
+            <option value="FIELDS">Alanlar + gövde</option>
+            <option value="RAW">Ham mesaj (hex)</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset id="fields" class="form-grid">
+        <legend>Başlık alanları <span class="hint">(geçici "RD" başlığı olarak kodlanır)</span></legend>
+        <label>Radar ID<input name="radarId" maxlength="64" placeholder="R-1"></label>
+        <label>Radar tipi<input name="radarType" maxlength="64" placeholder="SEARCH"></label>
+        <label>Mesaj adı<input name="messageName" maxlength="64" placeholder="Plot"></label>
+        <label>Mesaj tipi<input name="messageType" maxlength="64" placeholder="PLOT"></label>
+        <label>Mesaj kodu<input name="messageCode" type="number" placeholder="100"></label>
+        <label>Alt kod<input name="subCode" type="number" placeholder="(boş)"></label>
+        <label>Yön
+          <select name="direction">
+            <option value="RECEIVED">RECEIVED</option>
+            <option value="SENT">SENT</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <label id="payload-label">Gövde (hex)
+        <textarea name="payloadHex" rows="3" class="mono" placeholder="01 02 0A FF"></textarea>
+      </label>
+      <div class="actions">
+        <button type="button" class="secondary" id="random">Rastgele 16 byte</button>
+        <span class="spacer"></span>
+        <button type="button" class="secondary" id="cancel" hidden>İptal</button>
+        <button type="submit" id="submit">Ekle</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="status" class="status" role="status"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Mesajlar <span id="summary" class="hint"></span></h2>
+      <div class="actions">
+        <button type="button" class="secondary" id="start-all">Tümünü başlat</button>
+        <button type="button" class="secondary" id="stop-all">Tümünü durdur</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ad</th><th>Prot.</th><th>Periyot</th><th>İçerik</th><th>Boyut</th><th>Durum</th><th>Gönderilen</th><th>Hata</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="messages"></tbody>
+      </table>
+    </div>
+    <p class="hint">Periodic sends run in this tab and continue at the configured interval after a send fails.</p>
+  </section>
+</main>
+<script src="message-schedules.js"></script>
+<script src="simulator.js"></script>
+<script src="tcp-listener.js"></script>
+</body>
+</html>
