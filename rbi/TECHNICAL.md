@@ -36,6 +36,8 @@ Configure message types, durations, thresholds, and replies under `radar.simulat
 
 The configuration compiles into the Kotlin DSL when the client is constructed. When a message advances multiple rules, a configured reply takes precedence over an echo. An expired attempt clears the affected rule so its next match can open a new window.
 
+`GET /api/v1/simulator-connection` exposes the current RBI connection status. The radar records page reads it through its own origin. The simulator reads the same status from RBI using `SIM_RBI_BASE_URL` while a TCP client is attached. Both pages show a check when RBI reports `HANDSHAKE`.
+
 ## Verification
 
 Run `:rbi-backend:test` with the root Gradle wrapper. The controller, service, and ingest integration tests use MongoDB Testcontainers and require Docker. `SimulatorHeaderParserTest` covers reference header parsing and `SimulatorConnectionTest` checks the configured replies on a loopback TCP socket.
