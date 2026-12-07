@@ -1,9 +1,9 @@
 package com.seirs.radar
 
-import com.seirs.radar.application.DecodedField
-import com.seirs.radar.application.RadarMessageDecoder
-import com.seirs.radar.data.Direction
-import com.seirs.radar.data.RadarMessage
+import com.seirs.radar.records.application.DecodedField
+import com.seirs.radar.records.application.RadarMessageDecoder
+import com.seirs.radar.records.application.Direction
+import com.seirs.radar.records.application.RadarMessage
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Bean

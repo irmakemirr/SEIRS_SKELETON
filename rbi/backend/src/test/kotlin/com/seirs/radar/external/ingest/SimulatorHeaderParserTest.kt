@@ -1,16 +1,15 @@
 package com.seirs.radar.external.ingest
 
-import com.seirs.radar.application.IngestContext
-import com.seirs.radar.application.RadarMessageHeader
-import com.seirs.radar.application.RadarMessageParseException
-import com.seirs.radar.application.Transport
-import com.seirs.radar.data.Direction
+import com.seirs.radar.parser.RadarMessageParseException
+import com.seirs.radar.parser.SimulatorMessageCodec
+import com.seirs.radar.parser.SimulatorMessageHeader
+import com.seirs.radar.records.application.Direction
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Geçici "RD" başlık formatında mesaj üretir (yerel simülatörün ürettiği formatla aynı). */
+/** Creates a test message in the reference simulator's header format. */
 fun rdMessage(
     radarId: String = "R-1",
     radarType: String = "SEARCH",
@@ -34,24 +33,23 @@ fun rdMessage(
 
 class SimulatorHeaderParserTest {
 
-    private val parser = SimulatorHeaderParser()
-    private val ctx = IngestContext(Transport.UDP, "127.0.0.1:1234")
+    private val parser = SimulatorMessageCodec()
 
     @Test
     fun `parses header fields`() {
-        val header = parser.parse(rdMessage(radarId = "R-9", messageCode = 7, subCode = 3, direction = Direction.SENT), ctx)
-        assertEquals(RadarMessageHeader("Plot", "PLOT", "SEARCH", Direction.SENT, 7, 3, "R-9"), header)
+        val header = parser.parse(rdMessage(radarId = "R-9", messageCode = 7, subCode = 3, direction = Direction.SENT))
+        assertEquals(SimulatorMessageHeader("Plot", "PLOT", "SEARCH", SimulatorMessageHeader.Direction.SENT, 7, 3, "R-9"), header)
     }
 
     @Test
     fun `missing subCode is null`() {
-        assertEquals(null, parser.parse(rdMessage(subCode = null), ctx).subCode)
+        assertEquals(null, parser.parse(rdMessage(subCode = null)).subCode)
     }
 
     @Test
     fun `rejects foreign or truncated messages`() {
-        assertFailsWith<RadarMessageParseException> { parser.parse(byteArrayOf(0x01, 0x02, 0x03), ctx) }
-        assertFailsWith<RadarMessageParseException> { parser.parse(rdMessage().copyOf(15), ctx) }
-        assertFailsWith<RadarMessageParseException> { parser.parse(byteArrayOf(), ctx) }
+        assertFailsWith<RadarMessageParseException> { parser.parse(byteArrayOf(0x01, 0x02, 0x03)) }
+        assertFailsWith<RadarMessageParseException> { parser.parse(rdMessage().copyOf(15)) }
+        assertFailsWith<RadarMessageParseException> { parser.parse(byteArrayOf()) }
     }
 }

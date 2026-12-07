@@ -1,4 +1,4 @@
-package com.seirs.radar.data
+package com.seirs.radar.records.persistence
 
 import org.springframework.context.annotation.Configuration
 import org.springframework.data.mongodb.config.EnableReactiveMongoAuditing

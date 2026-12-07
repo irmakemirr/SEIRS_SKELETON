@@ -1,10 +1,10 @@
-package com.seirs.radar.presentation
+package com.seirs.radar.records.http
 
-import com.seirs.radar.application.AnchorPageRequest
-import com.seirs.radar.application.RadarRecordService
-import com.seirs.radar.data.Anchor
-import com.seirs.radar.data.Direction
-import com.seirs.radar.data.RadarRecordCriteria
+import com.seirs.radar.records.application.AnchorPageRequest
+import com.seirs.radar.records.application.RadarRecordService
+import com.seirs.radar.records.persistence.Anchor
+import com.seirs.radar.records.application.Direction
+import com.seirs.radar.records.persistence.RadarRecordCriteria
 import com.seirs.common.web.BadRequestException
 import org.bson.types.ObjectId
 import org.springframework.web.bind.annotation.GetMapping

@@ -1,9 +1,11 @@
-package com.seirs.radar
+package com.seirs.radar.records
 
-import com.seirs.radar.application.NewRadarRecord
-import com.seirs.radar.application.RadarRecordService
-import com.seirs.radar.data.RADAR_RECORDS_COLLECTION
-import com.seirs.radar.data.RadarRecordDocument
+import com.seirs.radar.TestSupportConfig
+import com.seirs.radar.radarMessage
+import com.seirs.radar.records.application.NewRadarRecord
+import com.seirs.radar.records.application.RadarRecordService
+import com.seirs.radar.records.persistence.RADAR_RECORDS_COLLECTION
+import com.seirs.radar.records.persistence.RadarRecordDocument
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.runBlocking
 import org.bson.types.ObjectId

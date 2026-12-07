@@ -1,5 +1,6 @@
-package com.seirs.radar.data
+package com.seirs.radar.records.persistence
 
+import com.seirs.radar.records.application.Direction
 import org.bson.types.ObjectId
 import org.springframework.data.annotation.Id
 import java.time.Instant

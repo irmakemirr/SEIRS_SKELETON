@@ -1,5 +1,6 @@
-package com.seirs.radar.data
+package com.seirs.radar.records.persistence
 
+import com.seirs.radar.records.application.Direction
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.flow.toList
 import org.bson.types.ObjectId

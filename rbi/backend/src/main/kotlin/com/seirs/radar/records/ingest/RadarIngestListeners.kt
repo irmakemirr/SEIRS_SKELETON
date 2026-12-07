@@ -1,14 +1,12 @@
-package com.seirs.radar.external.ingest
+package com.seirs.radar.records.ingest
 
-import com.seirs.radar.application.IngestContext
-import com.seirs.radar.application.RadarMessageIngestor
-import com.seirs.radar.application.Transport
 import io.netty.buffer.ByteBufUtil
 import io.netty.channel.ChannelOption
 import io.netty.channel.FixedRecvByteBufAllocator
 import io.netty.channel.socket.DatagramPacket
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder
 import kotlinx.coroutines.reactor.mono
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -43,8 +41,8 @@ data class IngestProperties(
 class IngestConfig
 
 /** Gelen her mesajı sırayla kaydeder; tek bir mesajdaki hata akışı durdurmaz. */
-private fun RadarMessageIngestor.handle(raw: ByteArray, context: IngestContext, log: org.slf4j.Logger): Mono<Unit> =
-    mono { ingest(raw, context); Unit }
+private fun RadarMessageIngestor.handle(raw: ByteArray, context: IngestContext, log: Logger): Mono<Unit> =
+    mono { ingest(raw, context) }
         .onErrorResume { e ->
             log.error("Could not record {} message from {}: {}", context.transport, context.remoteAddress, e.message)
             Mono.empty()

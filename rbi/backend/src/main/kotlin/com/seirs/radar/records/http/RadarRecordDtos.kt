@@ -1,10 +1,10 @@
-package com.seirs.radar.presentation
+package com.seirs.radar.records.http
 
-import com.seirs.radar.application.AnchorSlice
-import com.seirs.radar.application.DecodedField
-import com.seirs.radar.application.RadarRecordDetail
-import com.seirs.radar.data.Direction
-import com.seirs.radar.data.RadarRecordSummary
+import com.seirs.radar.records.application.AnchorSlice
+import com.seirs.radar.records.application.DecodedField
+import com.seirs.radar.records.application.RadarRecordDetail
+import com.seirs.radar.records.application.Direction
+import com.seirs.radar.records.persistence.RadarRecordSummary
 import java.time.Instant
 
 data class RadarMessageResponse(

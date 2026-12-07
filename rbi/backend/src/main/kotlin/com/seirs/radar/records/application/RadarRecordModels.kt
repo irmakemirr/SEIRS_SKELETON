@@ -1,9 +1,8 @@
-package com.seirs.radar.application
+package com.seirs.radar.records.application
 
 import com.seirs.common.web.NotFoundException
-import com.seirs.radar.data.Anchor
-import com.seirs.radar.data.RadarMessage
-import com.seirs.radar.data.RadarRecordDocument
+import com.seirs.radar.records.persistence.Anchor
+import com.seirs.radar.records.persistence.RadarRecordDocument
 import org.bson.types.ObjectId
 import java.time.Instant
 

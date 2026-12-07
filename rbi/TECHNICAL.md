@@ -6,11 +6,14 @@ Backend sources live under `backend/src/main/kotlin/com/seirs/radar/`.
 
 | Area | Start here |
 | --- | --- |
-| HTTP API and DTOs | `presentation/RadarRecordController.kt` and `presentation/RadarRecordDtos.kt` |
-| Record operations and payload decoding | `application/RadarRecordService.kt` and `application/RadarMessageDecoder.kt` |
-| Ingest and parsing | `external/ingest/RadarIngestListeners.kt`, `external/ingest/SimulatorHeaderParser.kt`, and `application/RadarMessageIngest.kt` |
-| Persistence and pagination | `data/RadarRecordDocument.kt`, `data/RadarRecordRepository.kt`, and `data/RadarRecordQueryRepository.kt` |
-| Browser UI | `frontend/public/index.html` and `frontend/public/records.js` |
+| HTTP API and DTOs | `records/http/RadarRecordController.kt` and `records/http/RadarRecordDtos.kt` |
+| Record operations and detail decoding hook | `records/application/RadarRecordService.kt` and `records/application/RadarMessageDecoder.kt` |
+| Reference ingest | `records/ingest/RadarIngestListeners.kt` and `records/ingest/RadarMessageIngest.kt` |
+| Persistence and pagination | `records/persistence/RadarRecordDocument.kt` and `records/persistence/RadarRecordQueryRepository.kt` |
+
+The [reference message codec](message-parser/src/main/kotlin/com/seirs/radar/parser/SimulatorMessageCodec.kt) lives in the sibling `message-parser/` source directory. The backend compiles those sources into its main source set. The ingest adapter maps the parsed header and raw bytes to `NewRadarRecord` and passes it to `RadarRecordService`, which owns persistence.
+
+The browser UI lives in `frontend/public/index.html` and `frontend/public/records.js`.
 
 ## Runtime
 
@@ -21,4 +24,4 @@ Backend sources live under `backend/src/main/kotlin/com/seirs/radar/`.
 
 ## Verification
 
-Run `:rbi-backend:test` with the root Gradle wrapper. The controller, service, and ingest integration tests use MongoDB Testcontainers and require Docker. `SimulatorHeaderParserTest` covers the reference parser independently.
+Run `:rbi-backend:test` with the root Gradle wrapper. The controller, service, and ingest integration tests use MongoDB Testcontainers and require Docker. `SimulatorHeaderParserTest` covers reference header parsing independently.

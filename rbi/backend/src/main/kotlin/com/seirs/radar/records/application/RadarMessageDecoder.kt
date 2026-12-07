@@ -1,6 +1,4 @@
-package com.seirs.radar.application
-
-import com.seirs.radar.data.RadarMessage
+package com.seirs.radar.records.application
 
 /**
  * Harici decoder için genişleme noktası: ham mesajı, filtre dışı alanların listesine çevirir.

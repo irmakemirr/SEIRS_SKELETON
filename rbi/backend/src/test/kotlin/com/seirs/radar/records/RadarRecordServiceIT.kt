@@ -1,13 +1,15 @@
-package com.seirs.radar
+package com.seirs.radar.records
 
-import com.seirs.radar.application.AnchorPageRequest
-import com.seirs.radar.application.NewRadarRecord
-import com.seirs.radar.application.RadarRecordNotFoundException
-import com.seirs.radar.application.RadarRecordService
-import com.seirs.radar.data.Anchor
-import com.seirs.radar.data.Direction
-import com.seirs.radar.data.RADAR_RECORDS_COLLECTION
-import com.seirs.radar.data.RadarRecordCriteria
+import com.seirs.radar.TestSupportConfig
+import com.seirs.radar.radarMessage
+import com.seirs.radar.records.application.AnchorPageRequest
+import com.seirs.radar.records.application.NewRadarRecord
+import com.seirs.radar.records.application.RadarRecordNotFoundException
+import com.seirs.radar.records.application.RadarRecordService
+import com.seirs.radar.records.persistence.Anchor
+import com.seirs.radar.records.application.Direction
+import com.seirs.radar.records.persistence.RADAR_RECORDS_COLLECTION
+import com.seirs.radar.records.persistence.RadarRecordCriteria
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.coroutines.runBlocking
@@ -53,6 +55,7 @@ class RadarRecordServiceIT {
 
         val doc = template.findById(saved.id!!, Document::class.java, RADAR_RECORDS_COLLECTION).awaitSingleOrNull()
         assertNotNull(doc)
+        assertEquals("com.seirs.radar.data.RadarRecordDocument", doc.getString("_class"))
         val message = doc.get("message", Document::class.java)
         val binary = assertIs<Binary>(message["rawMessage"])
         assertTrue(raw.contentEquals(binary.data))
