@@ -1,8 +1,5 @@
-package com.seirs.radar.external.simulator
+package com.seirs.radar.external.mry.handshake
 
-import com.seirs.radar.external.simulator.handshake.Handshake
-import com.seirs.radar.external.simulator.handshake.HandshakeAction
-import com.seirs.radar.external.simulator.handshake.anyOf
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -106,7 +103,7 @@ class HandshakeTest {
             }
         }
         assertFailsWith<IllegalArgumentException> {
-            SimulatorHandshakeProperties.Expectation("OPEN", reply = custom, echo = true)
+            MryHandshakeProperties.Expectation("OPEN", reply = custom, echo = true)
         }
     }
 }

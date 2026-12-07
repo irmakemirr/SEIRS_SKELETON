@@ -1,8 +1,8 @@
 package com.seirs.radar.records.ingest
 
 import com.seirs.radar.parser.RadarMessageParseException
-import com.seirs.radar.parser.SimulatorMessageCodec
-import com.seirs.radar.parser.SimulatorMessageHeader
+import com.seirs.radar.parser.ReferenceMessageCodec
+import com.seirs.radar.parser.ReferenceMessageHeader
 import com.seirs.radar.records.application.Direction
 import com.seirs.radar.records.application.NewRadarRecord
 import com.seirs.radar.records.application.RadarMessage
@@ -18,7 +18,7 @@ data class IngestContext(val transport: Transport, val remoteAddress: String?)
 /** Converts a received payload into the record service's input. */
 @Service
 class RadarMessageIngestor(private val recordService: RadarRecordService) {
-    private val codec = SimulatorMessageCodec()
+    private val codec = ReferenceMessageCodec()
     private val log = LoggerFactory.getLogger(javaClass)
     private val clock = Clock.systemUTC()
 
@@ -32,8 +32,8 @@ class RadarMessageIngestor(private val recordService: RadarRecordService) {
                 messageType = header.messageType,
                 radarType = header.radarType,
                 direction = when (header.direction) {
-                    SimulatorMessageHeader.Direction.RECEIVED -> Direction.RECEIVED
-                    SimulatorMessageHeader.Direction.SENT -> Direction.SENT
+                    ReferenceMessageHeader.Direction.RECEIVED -> Direction.RECEIVED
+                    ReferenceMessageHeader.Direction.SENT -> Direction.SENT
                 },
                 messageCode = header.messageCode,
                 subCode = header.subCode,

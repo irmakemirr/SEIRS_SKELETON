@@ -1,8 +1,5 @@
-package com.seirs.radar.external.ingest
+package com.seirs.radar.parser
 
-import com.seirs.radar.parser.RadarMessageParseException
-import com.seirs.radar.parser.SimulatorMessageCodec
-import com.seirs.radar.parser.SimulatorMessageHeader
 import com.seirs.radar.records.application.Direction
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
@@ -31,14 +28,14 @@ fun rdMessage(
     return buf.put(body).array()
 }
 
-class SimulatorHeaderParserTest {
+class ReferenceMessageCodecTest {
 
-    private val parser = SimulatorMessageCodec()
+    private val parser = ReferenceMessageCodec()
 
     @Test
     fun `parses header fields`() {
         val header = parser.parse(rdMessage(radarId = "R-9", messageCode = 7, subCode = 3, direction = Direction.SENT))
-        assertEquals(SimulatorMessageHeader("Plot", "PLOT", "SEARCH", SimulatorMessageHeader.Direction.SENT, 7, 3, "R-9"), header)
+        assertEquals(ReferenceMessageHeader("Plot", "PLOT", "SEARCH", ReferenceMessageHeader.Direction.SENT, 7, 3, "R-9"), header)
     }
 
     @Test

@@ -1,12 +1,10 @@
-package com.seirs.radar.external.ingest
+package com.seirs.radar.records.ingest
 
 import com.seirs.radar.TestSupportConfig
+import com.seirs.radar.parser.rdMessage
 import com.seirs.radar.records.application.AnchorPageRequest
 import com.seirs.radar.records.application.RadarRecordService
 import com.seirs.radar.records.application.Direction
-import com.seirs.radar.records.ingest.RadarMessageIngestor
-import com.seirs.radar.records.ingest.TcpRadarListener
-import com.seirs.radar.records.ingest.UdpRadarListener
 import com.seirs.radar.records.persistence.RADAR_RECORDS_COLLECTION
 import com.seirs.radar.records.persistence.RadarRecordCriteria
 import com.seirs.radar.records.persistence.RadarRecordDocument

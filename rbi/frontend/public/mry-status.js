@@ -1,31 +1,31 @@
-const handshakeBadge = document.getElementById('simulator-handshake');
+const handshakeBadge = document.getElementById('mry-handshake');
 const handshakeLabels = {
-  DISCONNECTED: 'Simulator disconnected',
+  DISCONNECTED: 'MRY disconnected',
   CONNECTED: 'Handshake pending',
   HANDSHAKE: '✓ Handshake complete',
 };
 
-async function refreshSimulatorStatus() {
+async function refreshMryStatus() {
   try {
-    const response = await fetch('/api/v1/simulator-connection', {
+    const response = await fetch('/api/v1/mry-connection', {
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const { status } = await response.json();
-    renderSimulatorStatus(status);
+    renderMryStatus(status);
   } catch {
-    renderSimulatorStatus();
+    renderMryStatus();
   } finally {
-    setTimeout(refreshSimulatorStatus, 1000);
+    setTimeout(refreshMryStatus, 1000);
   }
 }
 
-function renderSimulatorStatus(status) {
+function renderMryStatus(status) {
   const label = handshakeLabels[status] ?? 'Handshake status unavailable';
   if (handshakeBadge.textContent !== label) handshakeBadge.textContent = label;
   handshakeBadge.classList.toggle('on', status === 'HANDSHAKE');
   handshakeBadge.classList.toggle('off', status !== 'HANDSHAKE');
 }
 
-refreshSimulatorStatus();
+refreshMryStatus();

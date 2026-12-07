@@ -1,12 +1,12 @@
-package com.seirs.radar.external.simulator
+package com.seirs.radar.external.mry
 
-import com.seirs.radar.external.simulator.handshake.Handshake
-import com.seirs.radar.external.simulator.handshake.HandshakeAction
-import com.seirs.radar.external.simulator.handshake.HandshakeRule
+import com.seirs.radar.external.mry.handshake.Handshake
+import com.seirs.radar.external.mry.handshake.HandshakeAction
+import com.seirs.radar.external.mry.handshake.HandshakeRule
+import com.seirs.radar.external.mry.handshake.MryReply
 import com.seirs.radar.parser.RadarMessageParseException
-import com.seirs.radar.parser.SimulatorMessageCodec
+import com.seirs.radar.parser.ReferenceMessageCodec
 import com.seirs.radar.records.ingest.IngestContext
-import com.seirs.radar.records.ingest.IngestProperties
 import com.seirs.radar.records.ingest.RadarMessageIngestor
 import com.seirs.radar.records.ingest.Transport
 import io.netty.channel.ChannelOption
@@ -23,66 +23,66 @@ import reactor.netty.tcp.TcpClient
 import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 
-enum class SimulatorConnectionStatus { DISCONNECTED, CONNECTED, HANDSHAKE }
+internal enum class MryConnectionStatus { DISCONNECTED, CONNECTED, HANDSHAKE }
 
-internal class SimulatorConnection(
-    private val simulator: SimulatorConnectionProperties,
-    private val ingest: IngestProperties,
+internal class MryConnection(
+    private val settings: MryConnectionProperties,
+    private val maxMessageBytes: Int,
     private val ingestor: RadarMessageIngestor,
-    private val codec: SimulatorMessageCodec,
-    private val rules: List<HandshakeRule<SimulatorReply>>,
+    private val codec: ReferenceMessageCodec,
+    private val rules: List<HandshakeRule<MryReply>>,
 ) : SmartLifecycle {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Volatile
-    final var status = SimulatorConnectionStatus.DISCONNECTED
+    var status = MryConnectionStatus.DISCONNECTED
         private set
 
     private var subscription: Disposable? = null
 
     override fun start() {
         if (isRunning) return
-        val client = TcpClient.create().host(simulator.host).port(simulator.port)
-            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, simulator.connectTimeout.toMillis().toInt())
+        val client = TcpClient.create().host(settings.host).port(settings.port)
+            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, settings.connectTimeout.toMillis().toInt())
             .doOnConnected {
                 it.addHandlerLast(
-                    LengthFieldBasedFrameDecoder(ingest.maxMessageBytes + Int.SIZE_BYTES, 0, Int.SIZE_BYTES, 0, Int.SIZE_BYTES),
+                    LengthFieldBasedFrameDecoder(maxMessageBytes + Int.SIZE_BYTES, 0, Int.SIZE_BYTES, 0, Int.SIZE_BYTES),
                 )
             }
             .handle(::exchange)
         subscription = Mono.defer {
             client.connect().flatMap { connection -> connection.onDispose().doOnCancel { connection.dispose() } }
         }.onErrorResume { error ->
-            log.debug("Simulator connection failed: {}", error.message)
+            log.debug("MRY connection failed: {}", error.message)
             Mono.empty()
-        }.repeatWhen { it.delayElements(simulator.reconnectDelay) }.subscribe()
+        }.repeatWhen { it.delayElements(settings.reconnectDelay) }.subscribe()
     }
 
     private fun exchange(inbound: NettyInbound, outbound: NettyOutbound): Mono<Void> {
         val handshake = Handshake(rules)
         val replies = Sinks.many().unicast().onBackpressureBuffer(ArrayBlockingQueue<ByteArray>(REPLY_QUEUE_CAPACITY))
-        val context = IngestContext(Transport.TCP, "${simulator.host}:${simulator.port}")
+        val context = IngestContext(Transport.TCP, "${settings.host}:${settings.port}")
         val received = inbound.receive().asByteArray()
             .doOnNext { raw ->
                 if (!handshake.complete) {
                     replyFrame(handshake, raw)?.let { replies.emitNext(it, Sinks.EmitFailureHandler.FAIL_FAST) }
-                    if (handshake.complete) updateStatus(SimulatorConnectionStatus.HANDSHAKE)
+                    if (handshake.complete) updateStatus(MryConnectionStatus.HANDSHAKE)
                 }
             }
             .concatMap({ raw ->
                 mono { ingestor.ingest(raw, context) }.onErrorResume { error ->
-                    log.error("Could not record simulator message: {}", error.message)
+                    log.error("Could not record MRY message: {}", error.message)
                     Mono.empty()
                 }
             }, 32)
             .doOnComplete { replies.tryEmitComplete() }
             .then()
         return Mono.firstWithSignal(received, outbound.sendByteArray(replies.asFlux()).then())
-            .doOnSubscribe { updateStatus(SimulatorConnectionStatus.CONNECTED) }
-            .doFinally { updateStatus(SimulatorConnectionStatus.DISCONNECTED) }
+            .doOnSubscribe { updateStatus(MryConnectionStatus.CONNECTED) }
+            .doFinally { updateStatus(MryConnectionStatus.DISCONNECTED) }
     }
 
-    private fun replyFrame(handshake: Handshake<SimulatorReply>, raw: ByteArray): ByteArray? {
+    private fun replyFrame(handshake: Handshake<MryReply>, raw: ByteArray): ByteArray? {
         val header = try {
             codec.parse(raw)
         } catch (_: RadarMessageParseException) {
@@ -93,21 +93,21 @@ internal class SimulatorConnection(
             HandshakeAction.Echo -> raw
             is HandshakeAction.Respond -> {
                 val message = action.reply
-                codec.encode(message.header(header.radarId, header.radarType), message.body.toByteArray(), ingest.maxMessageBytes)
+                codec.encode(message.header(header.radarId, header.radarType), message.body.toByteArray(), maxMessageBytes)
             }
         }
         return ByteBuffer.allocate(Int.SIZE_BYTES + reply.size).putInt(reply.size).put(reply).array()
     }
 
-    private fun updateStatus(value: SimulatorConnectionStatus) {
+    private fun updateStatus(value: MryConnectionStatus) {
         status = value
-        log.info("Simulator connection status: {}", value)
+        log.info("MRY connection status: {}", value)
     }
 
     override fun stop() {
         subscription?.dispose()
         subscription = null
-        status = SimulatorConnectionStatus.DISCONNECTED
+        status = MryConnectionStatus.DISCONNECTED
     }
 
     override fun isRunning(): Boolean = subscription?.isDisposed == false

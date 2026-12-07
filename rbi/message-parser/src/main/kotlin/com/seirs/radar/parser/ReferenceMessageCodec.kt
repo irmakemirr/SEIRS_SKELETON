@@ -24,23 +24,23 @@ import java.nio.charset.StandardCharsets
  * body                 remaining bytes
  * ```
  */
-class SimulatorMessageCodec {
+class ReferenceMessageCodec {
 
-    fun parse(raw: ByteArray): SimulatorMessageHeader {
+    fun parse(raw: ByteArray): ReferenceMessageHeader {
         val buf = ByteBuffer.wrap(raw)
         try {
             if (buf.get() != MAGIC_0 || buf.get() != MAGIC_1) throw RadarMessageParseException("missing 'RD' magic")
             val version = buf.get().toInt()
             if (version != VERSION) throw RadarMessageParseException("unsupported version $version")
             val direction = when (val d = buf.get().toInt()) {
-                0 -> SimulatorMessageHeader.Direction.RECEIVED
-                1 -> SimulatorMessageHeader.Direction.SENT
+                0 -> ReferenceMessageHeader.Direction.RECEIVED
+                1 -> ReferenceMessageHeader.Direction.SENT
                 else -> throw RadarMessageParseException("invalid direction $d")
             }
             val messageCode = buf.int
             val hasSubCode = buf.get().toInt() != 0
             val subCode = buf.int
-            return SimulatorMessageHeader(
+            return ReferenceMessageHeader(
                 radarId = buf.string(),
                 radarType = buf.string(),
                 messageName = buf.string(),
@@ -54,18 +54,18 @@ class SimulatorMessageCodec {
         }
     }
 
-    fun encode(header: SimulatorMessageHeader, body: ByteArray, maxMessageBytes: Int): ByteArray {
+    fun encode(header: ReferenceMessageHeader, body: ByteArray, maxMessageBytes: Int): ByteArray {
         val strings = listOf(header.radarId, header.radarType, header.messageName, header.messageType)
             .map { it.encodeToByteArray() }
-        require(strings.all { it.size <= MAX_STRING_BYTES }) { "Simulator header field exceeds the wire length limit" }
+        require(strings.all { it.size <= MAX_STRING_BYTES }) { "Reference header field exceeds the wire length limit" }
         val headerSize = FIXED_HEADER_BYTES + strings.sumOf { Short.SIZE_BYTES + it.size }
-        require(body.size <= maxMessageBytes - headerSize) { "Encoded simulator message exceeds $maxMessageBytes bytes" }
+        require(body.size <= maxMessageBytes - headerSize) { "Encoded reference message exceeds $maxMessageBytes bytes" }
 
         val buffer = ByteBuffer.allocate(headerSize + body.size)
             .put(MAGIC_0)
             .put(MAGIC_1)
             .put(VERSION.toByte())
-            .put(if (header.direction == SimulatorMessageHeader.Direction.SENT) 1 else 0)
+            .put(if (header.direction == ReferenceMessageHeader.Direction.SENT) 1 else 0)
             .putInt(header.messageCode)
             .put(if (header.subCode == null) 0 else 1)
             .putInt(header.subCode ?: 0)
@@ -95,7 +95,7 @@ class SimulatorMessageCodec {
     }
 }
 
-data class SimulatorMessageHeader(
+data class ReferenceMessageHeader(
     val messageName: String,
     val messageType: String,
     val radarType: String,

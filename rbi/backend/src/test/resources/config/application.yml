@@ -1,6 +1,6 @@
 # Testlerde ingest dinleyicileri rastgele boş portlara bağlanır (paralel context'ler / host çakışması olmasın)
 radar:
-  simulator:
+  mry:
     # Use a closed local port so record tests stay isolated from a running simulator.
     host: 127.0.0.1
     port: 1

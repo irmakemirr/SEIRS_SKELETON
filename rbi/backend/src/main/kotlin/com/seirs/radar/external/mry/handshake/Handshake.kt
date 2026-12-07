@@ -1,4 +1,4 @@
-package com.seirs.radar.external.simulator.handshake
+package com.seirs.radar.external.mry.handshake
 
 internal sealed interface HandshakeAction<out Reply> {
     data object Echo : HandshakeAction<Nothing>

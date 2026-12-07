@@ -1,4 +1,4 @@
-package com.seirs.radar.external.simulator.handshake
+package com.seirs.radar.external.mry.handshake
 
 import kotlin.time.Duration
 

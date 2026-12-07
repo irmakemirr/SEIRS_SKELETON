@@ -58,8 +58,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/radar?authSource=radar
-      RADAR_SIMULATOR_HOST: ${RADAR_SIMULATOR_HOST:-simulator}
-      RADAR_SIMULATOR_PORT: ${RADAR_SIMULATOR_PORT:-9100}
+      RADAR_MRY_HOST: ${RADAR_MRY_HOST:-simulator}
+      RADAR_MRY_PORT: ${RADAR_MRY_PORT:-9100}
     ports:
       - "${RBI_API_PORT:-8080}:8080"
       # Radar mesaj girişi. TCP: her mesaj 4 byte big-endian uzunluk önekli; UDP: datagram başına bir mesaj

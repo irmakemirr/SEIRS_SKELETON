@@ -1,6 +1,8 @@
-package com.seirs.radar.external.simulator
+package com.seirs.radar.external.mry
 
-import com.seirs.radar.external.ingest.rdMessage
+import com.seirs.radar.external.mry.handshake.MryHandshakeConfiguration
+import com.seirs.radar.external.mry.http.MryConnectionStatusController
+import com.seirs.radar.parser.rdMessage
 import com.seirs.radar.records.application.Direction
 import com.seirs.radar.records.ingest.IngestProperties
 import com.seirs.radar.records.ingest.RadarMessageIngestor
@@ -14,6 +16,7 @@ import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.io.ClassPathResource
+import org.springframework.test.web.reactive.server.WebTestClient
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetAddress
@@ -24,26 +27,27 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class SimulatorConnectionTest {
+class MryConnectionTest {
     @Test
     fun `a new socket repeats the handshake and a completed socket stops replying`() {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 5000
-            val resources = YamlPropertySourceLoader().load("simulator-test", ClassPathResource("application.yml"))
+            val resources = YamlPropertySourceLoader().load("mry-test", ClassPathResource("application.yml"))
             val environment = StandardEnvironment()
             resources.forEach(environment.propertySources::addFirst)
             val settings = Binder.get(environment)
-                .bind("radar.simulator", Bindable.of(SimulatorConnectionProperties::class.java))
+                .bind("radar.mry", Bindable.of(MryConnectionProperties::class.java))
                 .get()
-            val client = SimulatorHandshakeConfiguration().simulatorConnection(
+            val client = MryHandshakeConfiguration().mryConnection(
                 settings.copy(port = server.localPort),
                 IngestProperties(),
                 mock(RadarMessageIngestor::class.java),
             )
+            val statusApi = WebTestClient.bindToController(MryConnectionStatusController(client)).build()
             client.start()
             try {
                 server.accept().use { socket ->
-                    awaitStatus(client, SimulatorConnectionStatus.CONNECTED)
+                    awaitStatus(client, MryConnectionStatus.CONNECTED)
                     socket.soTimeout = 3000
                     send(socket, "SIM_OPEN")
                     assertContentEquals(rdMessage(messageType = "SIM_OPEN"), read(socket))
@@ -60,15 +64,18 @@ class SimulatorConnectionTest {
                         read(socket),
                     )
                     send(socket, "SIM_READY")
-                    awaitStatus(client, SimulatorConnectionStatus.HANDSHAKE)
+                    awaitStatus(client, MryConnectionStatus.HANDSHAKE)
+                    statusApi.get().uri("/api/v1/mry-connection").exchange()
+                        .expectStatus().isOk
+                        .expectBody().jsonPath("$.status").isEqualTo("HANDSHAKE")
 
                     send(socket, "SIM_OPEN")
                     socket.soTimeout = 200
                     assertFailsWith<SocketTimeoutException> { read(socket) }
                 }
-                awaitStatus(client, SimulatorConnectionStatus.DISCONNECTED)
+                awaitStatus(client, MryConnectionStatus.DISCONNECTED)
                 server.accept().use { socket ->
-                    awaitStatus(client, SimulatorConnectionStatus.CONNECTED)
+                    awaitStatus(client, MryConnectionStatus.CONNECTED)
                     socket.soTimeout = 3000
                     send(socket, "SIM_HELLO")
                     send(socket, "SIM_STATUS")
@@ -82,7 +89,7 @@ class SimulatorConnectionTest {
                         ),
                         read(socket),
                     )
-                    awaitStatus(client, SimulatorConnectionStatus.HANDSHAKE)
+                    awaitStatus(client, MryConnectionStatus.HANDSHAKE)
                 }
             } finally {
                 client.stop()
@@ -104,7 +111,7 @@ class SimulatorConnectionTest {
         return ByteArray(input.readInt()).also(input::readFully)
     }
 
-    private fun awaitStatus(client: SimulatorConnection, status: SimulatorConnectionStatus): Unit = runBlocking {
+    private fun awaitStatus(client: MryConnection, status: MryConnectionStatus): Unit = runBlocking {
         withTimeout(4000) {
             while (client.status != status) delay(10)
         }
