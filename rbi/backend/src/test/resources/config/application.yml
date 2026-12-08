@@ -2,8 +2,8 @@
 radar:
   mry:
     # Use a closed local port so record tests stay isolated from a running simulator.
-    host: 127.0.0.1
-    port: 1
+    initial-host: 127.0.0.1
+    initial-port: 1
   ingest:
     host: 127.0.0.1
     tcp:

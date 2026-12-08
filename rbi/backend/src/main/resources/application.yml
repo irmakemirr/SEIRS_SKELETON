@@ -15,37 +15,29 @@ management:
 
 radar:
   mry:
-    host: 127.0.0.1
-    port: 9100
+    initial-host: ${RADAR_MRY_HOST:127.0.0.1}
+    initial-port: ${RADAR_MRY_PORT:9100}
     connect-timeout: 3s
     reconnect-delay: 1s
+    endpoint-refresh-interval: 1s
     handshake:
       rules:
         - kind: sequence
           within: 5s
           expect:
-            - message-type: SIM_OPEN
+            - ssm-message-id: mry.open
               echo: true
-            - message-type: SIM_IDENTIFY
-              reply: identify-ack
-            - message-type: SIM_READY
+            - ssm-message-id: mry.identify
+              reply-ssm-message-id: mry.identify-ack
+            - ssm-message-id: mry.ready
         - kind: at-least-distinct
           within: 3s
           count: 2
           expect:
-            - message-type: SIM_HELLO
-            - message-type: SIM_STATUS
-              reply: status-ack
-            - message-type: SIM_CAPABILITIES
-      replies:
-        identify-ack:
-          message-name: Simulator Identify Acknowledgement
-          message-type: SIM_IDENTIFY_ACK
-          message-code: 201
-        status-ack:
-          message-name: Simulator Status Acknowledgement
-          message-type: SIM_STATUS_ACK
-          message-code: 202
+            - ssm-message-id: mry.hello
+            - ssm-message-id: mry.status
+              reply-ssm-message-id: mry.status-ack
+            - ssm-message-id: mry.capabilities
   ingest:
     # TCP: 4 byte big-endian uzunluk önekli çerçeve, UDP: datagram başına bir mesaj
     max-message-bytes: 65507
