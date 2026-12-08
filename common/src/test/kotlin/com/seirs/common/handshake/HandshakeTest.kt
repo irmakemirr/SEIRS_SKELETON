@@ -1,4 +1,4 @@
-package com.seirs.radar.external.mry.handshake
+package com.seirs.common.handshake
 
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -16,7 +16,7 @@ class HandshakeTest {
 
     @Test
     fun `sequence starts at its first match and skips intervening messages`() {
-        val handshake = Handshake(anyOf<String> {
+        val handshake = Handshake(anyOf {
             sequence(within = 3.seconds) {
                 expect("OPEN")
                 expect("READY", HandshakeAction.Respond(custom))
@@ -32,8 +32,8 @@ class HandshakeTest {
     }
 
     @Test
-    fun `rules have independent windows and repeated types do not count`() {
-        val handshake = Handshake(anyOf<String> {
+    fun `rules have independent windows and repeated IDs do not count`() {
+        val handshake = Handshake(anyOf {
             sequence(within = 1.seconds) {
                 expect("OPEN", HandshakeAction.Echo)
                 expect("READY")
@@ -54,7 +54,7 @@ class HandshakeTest {
 
     @Test
     fun `an expired threshold starts a fresh count on the same connection`() {
-        val handshake = Handshake(anyOf<String> {
+        val handshake = Handshake(anyOf {
             atLeastDistinct(2, within = 3.seconds) {
                 expect("HELLO")
                 expect("READY", HandshakeAction.Echo)
@@ -70,7 +70,7 @@ class HandshakeTest {
 
     @Test
     fun `a valid sequence can follow a previous timeout on the same socket`() {
-        val handshake = Handshake(anyOf<String> {
+        val handshake = Handshake(anyOf {
             sequence(within = 5.seconds) {
                 expect("OPEN", HandshakeAction.Echo)
                 expect("IDENTIFY", HandshakeAction.Respond(custom))
@@ -88,22 +88,24 @@ class HandshakeTest {
     @Test
     fun `invalid duration impossible threshold and conflicting replies are rejected`() {
         assertFailsWith<IllegalArgumentException> {
-            anyOf<String> { sequence(Duration.ZERO) { expect("OPEN") } }
+            anyOf { sequence(Duration.ZERO) { expect("OPEN") } }
         }
         assertFailsWith<IllegalArgumentException> {
-            anyOf<String> { atLeastDistinct(2, 3.seconds) { expect("OPEN") } }
+            anyOf { atLeastDistinct(2, 3.seconds) { expect("OPEN") } }
         }
         assertFailsWith<IllegalArgumentException> {
-            anyOf<String> { atLeastDistinct(1, 3.seconds) { expect("OPEN"); expect("OPEN") } }
-        }
-        assertFailsWith<IllegalArgumentException> {
-            anyOf<String> {
-                sequence(3.seconds) { expect("OPEN", HandshakeAction.Respond(alternate)) }
-                atLeastDistinct(1, 3.seconds) { expect("OPEN", HandshakeAction.Respond(custom)) }
+            anyOf {
+                atLeastDistinct(1, 3.seconds) {
+                    expect("OPEN")
+                    expect("OPEN")
+                }
             }
         }
         assertFailsWith<IllegalArgumentException> {
-            MryHandshakeProperties.Expectation("OPEN", reply = custom, echo = true)
+            anyOf {
+                sequence(3.seconds) { expect("OPEN", HandshakeAction.Respond(alternate)) }
+                atLeastDistinct(1, 3.seconds) { expect("OPEN", HandshakeAction.Respond(custom)) }
+            }
         }
     }
 }

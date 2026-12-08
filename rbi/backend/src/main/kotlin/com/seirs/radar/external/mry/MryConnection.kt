@@ -1,9 +1,9 @@
 package com.seirs.radar.external.mry
 
-import com.seirs.radar.external.mry.handshake.Handshake
-import com.seirs.radar.external.mry.handshake.HandshakeAction
-import com.seirs.radar.external.mry.handshake.HandshakeRule
-import com.seirs.radar.external.mry.handshake.MryReply
+import com.seirs.common.handshake.Handshake
+import com.seirs.common.handshake.HandshakeAction
+import com.seirs.common.handshake.HandshakeRule
+import com.seirs.radar.external.mry.handshake.SsmMessageCatalog
 import com.seirs.radar.parser.RadarMessageParseException
 import com.seirs.radar.parser.ReferenceMessageCodec
 import com.seirs.radar.records.ingest.IngestContext
@@ -30,7 +30,8 @@ internal class MryConnection(
     private val maxMessageBytes: Int,
     private val ingestor: RadarMessageIngestor,
     private val codec: ReferenceMessageCodec,
-    private val rules: List<HandshakeRule<MryReply>>,
+    private val catalog: SsmMessageCatalog,
+    private val rules: List<HandshakeRule>,
 ) : SmartLifecycle {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -82,19 +83,17 @@ internal class MryConnection(
             .doFinally { updateStatus(MryConnectionStatus.DISCONNECTED) }
     }
 
-    private fun replyFrame(handshake: Handshake<MryReply>, raw: ByteArray): ByteArray? {
+    private fun replyFrame(handshake: Handshake, raw: ByteArray): ByteArray? {
         val header = try {
             codec.parse(raw)
         } catch (_: RadarMessageParseException) {
             return null
         }
-        val reply = when (val action = handshake.receive(header.messageType)) {
+        val messageId = catalog.identify(header) ?: return null
+        val reply = when (val action = handshake.receive(messageId)) {
             null -> return null
             HandshakeAction.Echo -> raw
-            is HandshakeAction.Respond -> {
-                val message = action.reply
-                codec.encode(message.header(header.radarId, header.radarType), message.body.toByteArray(), maxMessageBytes)
-            }
+            is HandshakeAction.Respond -> catalog.encode(action.messageId, header)
         }
         return ByteBuffer.allocate(Int.SIZE_BYTES + reply.size).putInt(reply.size).put(reply).array()
     }

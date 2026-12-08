@@ -1,0 +1,10 @@
+[
+  { "ssm-message-id": "mry.open", "messageName": "Open", "messageType": "SIM_OPEN", "messageCode": 101 },
+  { "ssm-message-id": "mry.identify", "messageName": "Identify", "messageType": "SIM_IDENTIFY", "messageCode": 102 },
+  { "ssm-message-id": "mry.ready", "messageName": "Ready", "messageType": "SIM_READY", "messageCode": 103 },
+  { "ssm-message-id": "mry.hello", "messageName": "Hello", "messageType": "SIM_HELLO", "messageCode": 104 },
+  { "ssm-message-id": "mry.status", "messageName": "Status", "messageType": "SIM_STATUS", "messageCode": 105 },
+  { "ssm-message-id": "mry.capabilities", "messageName": "Capabilities", "messageType": "SIM_CAPABILITIES", "messageCode": 106 },
+  { "ssm-message-id": "mry.identify-ack", "messageName": "Simulator Identify Acknowledgement", "messageType": "SIM_IDENTIFY_ACK", "messageCode": 201 },
+  { "ssm-message-id": "mry.status-ack", "messageName": "Simulator Status Acknowledgement", "messageType": "SIM_STATUS_ACK", "messageCode": 202 }
+]

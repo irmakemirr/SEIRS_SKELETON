@@ -18,6 +18,8 @@ RBI receives radar messages, stores records, and lets users browse and inspect t
 
 The reference accepts locally simulated messages. In the intranet project, MRY is an external TCP server listening on port `8081`. Confirm the MRY message contract with the maintainer before using it in an implementation.
 
-In the reference environment, the simulator stands in for MRY. RBI initiates the TCP connection and evaluates the startup rules for that socket. Either an ordered subsequence or a threshold of distinct expected message types can complete the handshake. Each rule's time window starts with its first matching message. The default is to advance silently. An expectation can explicitly request an echo or a custom reply.
+In the reference environment, the simulator stands in for MRY. RBI initiates the TCP connection and evaluates the startup rules for that socket.
+
+Either an ordered subsequence or a threshold of distinct expected SSM message IDs can complete the handshake. Each rule's time window starts with its first matching message. The default is to advance silently. An expectation can explicitly request an echo or identify a response message from the same SSM catalog.
 
 An expired window clears its rule's progress and allows another attempt on the same socket. Once a rule completes, the connection moves from `CONNECTED` to `HANDSHAKE` and stops evaluating startup rules. A new socket starts with fresh rules. Incoming messages continue into the regular record flow throughout the session.
