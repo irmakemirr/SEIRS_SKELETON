@@ -6,6 +6,7 @@ import com.seirs.common.handshake.HandshakeRule
 import com.seirs.common.handshake.anyOf
 import com.seirs.radar.external.mry.MryConnection
 import com.seirs.radar.external.mry.MryConnectionProperties
+import com.seirs.radar.external.mry.persistence.MryEndpointStore
 import com.seirs.radar.parser.ReferenceMessageCodec
 import com.seirs.radar.records.ingest.IngestProperties
 import com.seirs.radar.records.ingest.RadarMessageIngestor
@@ -48,12 +49,13 @@ internal class MryHandshakeConfiguration {
         settings: MryConnectionProperties,
         ingest: IngestProperties,
         ingestor: RadarMessageIngestor,
+        endpointStore: MryEndpointStore,
         objectMapper: ObjectMapper,
     ): MryConnection {
         val codec = ReferenceMessageCodec()
         val catalog = SsmMessageCatalog(ClassPathResource("SSM.json"), objectMapper, codec, ingest.maxMessageBytes)
         val rules = compileHandshake(settings.handshake, catalog)
-        return MryConnection(settings, ingest.maxMessageBytes, ingestor, codec, catalog, rules)
+        return MryConnection(settings, endpointStore::current, ingest.maxMessageBytes, ingestor, codec, catalog, rules)
     }
 }
 

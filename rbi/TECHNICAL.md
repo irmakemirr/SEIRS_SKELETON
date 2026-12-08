@@ -9,7 +9,7 @@ Backend sources live under `backend/src/main/kotlin/com/seirs/radar/`.
 | HTTP API and DTOs | `records/http/RadarRecordController.kt` and `records/http/RadarRecordDtos.kt` |
 | Record operations and detail decoding hook | `records/application/RadarRecordService.kt` and `records/application/RadarMessageDecoder.kt` |
 | Reference ingest | `records/ingest/RadarIngestListeners.kt` and `records/ingest/RadarMessageIngest.kt` |
-| MRY TCP connection and settings | `external/mry/MryConnection.kt` and `external/mry/MryConnectionProperties.kt` |
+| MRY TCP connection and endpoint storage | `external/mry/MryConnection.kt` and `external/mry/persistence/MryEndpointStore.kt` |
 | MRY handshake configuration and SSM mapping | `external/mry/handshake/MryHandshakeConfiguration.kt` and `external/mry/handshake/SsmMessageCatalog.kt` |
 | Shared handshake DSL and state machine | [`common` handshake package](../common/src/main/kotlin/com/seirs/common/handshake) |
 | MRY status API | `external/mry/http/MryConnectionStatusController.kt` |
@@ -28,9 +28,21 @@ The browser UI lives in `frontend/public/index.html` and `frontend/public/record
 
 ## MRY handshake in the reference environment
 
-For host-based runs, start listening from the simulator UI on port `9100`. RBI connects to the loopback listener by default and retries in the background while it is unavailable. Use `RADAR_MRY_PORT` when selecting a different port. The RBI log reports `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
+RBI reads the MRY address from the `mry_connection_settings` collection in its MongoDB database, using the document with `_id: "mry"`. On first use, `RADAR_MRY_HOST` and `RADAR_MRY_PORT` seed that document. The reference defaults are `127.0.0.1:9100` for a host-based run and `simulator:9100` in Compose. Subsequent starts reuse the persisted address. RBI retries failed connections and logs `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
 
-The Dockerized simulator stands in for MRY in the reference environment. Set `RADAR_MRY_HOST=simulator` and `RADAR_MRY_PORT` in `rbi/.env`. Use the shared network settings from `simulator/.env.example` in `simulator/.env`. Match `SIM_LISTENER_PORT` to `RADAR_MRY_PORT`. Run `docker compose up -d` from `rbi/` first, then from `simulator/`. The simulator joins `rbi_default` and accepts connections once listening is enabled in the UI.
+Update the document atomically in MongoDB to change the address while RBI is running. In `mongosh`, select the RBI `radar` database and run the following command.
+
+```javascript
+db.mry_connection_settings.updateOne(
+  { _id: "mry" },
+  { $set: { host: "simulator", port: 9100 } },
+  { upsert: true },
+)
+```
+
+RBI checks for changes once per `radar.mry.endpoint-refresh-interval`, which defaults to one second. A changed address closes the previous socket and starts a new handshake. An unchanged address leaves the existing socket in place.
+
+Use the shared network settings from `simulator/.env.example` in `simulator/.env`. Match `SIM_LISTENER_PORT` to the port stored in MongoDB. Run `docker compose up -d` from `rbi/` first, then from `simulator/`. The simulator joins `rbi_default` and accepts connections once listening is enabled in the UI.
 
 Standalone simulator runs use the default Compose network settings. The TCP listener binds to loopback by default, and UDP messages can reach RBI's published UDP port through `host.docker.internal`.
 
@@ -46,4 +58,4 @@ The configuration compiles into the Kotlin DSL when the client is constructed. W
 
 ## Verification
 
-Run `:common:test` and `:rbi-backend:test` with the root Gradle wrapper. The RBI integration tests use MongoDB Testcontainers and require Docker. `MryConnectionTest` checks catalog matching and replies on loopback TCP sockets.
+Run `:common:test` and `:rbi-backend:test` with the root Gradle wrapper. The RBI integration tests use MongoDB Testcontainers and require Docker. `MryConnectionTest` checks catalog matching, replies, and endpoint changes on loopback TCP sockets. `MryEndpointStoreIT` verifies endpoint persistence in MongoDB.

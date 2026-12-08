@@ -19,6 +19,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.io.ClassPathResource
 import org.springframework.test.web.reactive.server.WebTestClient
+import reactor.core.publisher.Mono
 import tools.jackson.databind.json.JsonMapper
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -26,6 +27,8 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -34,7 +37,7 @@ class MryConnectionTest {
     @Test
     fun `a new socket repeats the handshake and a completed socket stops replying`() {
         server().use { server ->
-            val client = client(server.localPort)
+            val client = client { Mono.just(endpoint(server)) }
             val statusApi = WebTestClient.bindToController(MryConnectionStatusController(client)).build()
             client.start()
             try {
@@ -89,25 +92,57 @@ class MryConnectionTest {
         }
     }
 
-    private fun client(port: Int): MryConnection {
+    @Test
+    fun `changing the endpoint closes the active socket and starts a fresh handshake`() {
+        server().use { original ->
+            server().use { replacement ->
+                val activeEndpoint = AtomicReference(endpoint(original))
+                val client = client { Mono.fromSupplier(activeEndpoint::get) }
+                client.start()
+                try {
+                    original.accept().use { firstSocket ->
+                        firstSocket.soTimeout = 3000
+                        send(firstSocket, code = 104)
+                        send(firstSocket, code = 106)
+                        awaitStatus(client, MryConnectionStatus.HANDSHAKE)
+
+                        activeEndpoint.set(endpoint(replacement))
+                        replacement.accept().use { secondSocket ->
+                            awaitStatus(client, MryConnectionStatus.CONNECTED)
+                            assertEquals(-1, firstSocket.getInputStream().read())
+                            send(secondSocket, code = 104)
+                            send(secondSocket, code = 106)
+                            awaitStatus(client, MryConnectionStatus.HANDSHAKE)
+                        }
+                    }
+                } finally {
+                    client.stop()
+                }
+            }
+        }
+    }
+
+    private fun client(loadEndpoint: () -> Mono<MryEndpoint>): MryConnection {
         val resources = YamlPropertySourceLoader().load("mry-test", ClassPathResource("application.yml"))
         val environment = StandardEnvironment()
         resources.forEach(environment.propertySources::addFirst)
         val settings = Binder.get(environment)
             .bind("radar.mry", Bindable.of(MryConnectionProperties::class.java))
             .get()
-            .copy(port = port)
+            .copy(endpointRefreshInterval = Duration.ofMillis(50))
         val codec = ReferenceMessageCodec()
         val maxBytes = IngestProperties().maxMessageBytes
         val mapper = JsonMapper.builder().findAndAddModules().build()
         val catalog = SsmMessageCatalog(ClassPathResource("SSM.json"), mapper, codec, maxBytes)
         return MryConnection(
-            settings, maxBytes, mock(RadarMessageIngestor::class.java), codec, catalog,
+            settings, loadEndpoint, maxBytes, mock(RadarMessageIngestor::class.java), codec, catalog,
             compileHandshake(settings.handshake, catalog),
         )
     }
 
     private fun server() = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 5000 }
+
+    private fun endpoint(server: ServerSocket) = MryEndpoint("127.0.0.1", server.localPort)
 
     private fun send(socket: Socket, code: Int, label: String = "PLOT") {
         val payload = rdMessage(messageCode = code, messageType = label)

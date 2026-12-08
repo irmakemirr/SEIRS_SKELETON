@@ -15,10 +15,11 @@ management:
 
 radar:
   mry:
-    host: 127.0.0.1
-    port: 9100
+    initial-host: ${RADAR_MRY_HOST:127.0.0.1}
+    initial-port: ${RADAR_MRY_PORT:9100}
     connect-timeout: 3s
     reconnect-delay: 1s
+    endpoint-refresh-interval: 1s
     handshake:
       rules:
         - kind: sequence
