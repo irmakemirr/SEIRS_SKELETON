@@ -17,24 +17,6 @@ radar:
   mry:
     connect-timeout: 3s
     reconnect-delay: 1s
-    handshake:
-      rules:
-        - kind: sequence
-          within: 5s
-          expect:
-            - ssm-message-id: mry.open
-              echo: true
-            - ssm-message-id: mry.identify
-              reply-ssm-message-id: mry.identify-ack
-            - ssm-message-id: mry.ready
-        - kind: at-least-distinct
-          within: 3s
-          count: 2
-          expect:
-            - ssm-message-id: mry.hello
-            - ssm-message-id: mry.status
-              reply-ssm-message-id: mry.status-ack
-            - ssm-message-id: mry.capabilities
   ingest:
     # TCP: 4 byte big-endian uzunluk önekli çerçeve, UDP: datagram başına bir mesaj
     max-message-bytes: 65507
@@ -44,3 +26,37 @@ radar:
     udp:
       enabled: true
       port: 9001
+
+handshake_sequence:
+  local:
+    MRY:
+      Radar2:
+        rules:
+          - kind: sequence
+            within: 5s
+            expect:
+              - ssm-message-id: mry.ready
+                echo: true
+              - ssm-message-id: mry.identify
+                reply-ssm-message-id: mry.identify-ack
+              - ssm-message-id: mry.open
+      default:
+        rules:
+          - kind: sequence
+            within: 5s
+            expect:
+              - ssm-message-id: mry.open
+                echo: true
+              - ssm-message-id: mry.identify
+                reply-ssm-message-id: mry.identify-ack
+              - ssm-message-id: mry.ready
+          - kind: at-least-distinct
+            within: 3s
+            count: 2
+            expect:
+              - ssm-message-id: mry.hello
+              - ssm-message-id: mry.status
+                reply-ssm-message-id: mry.status-ack
+              - ssm-message-id: mry.capabilities
+  external: {}
+  nodal: {}

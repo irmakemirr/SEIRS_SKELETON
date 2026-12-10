@@ -1,8 +1,8 @@
 package com.seirs.radar.connections.local.application
 
-import com.seirs.common.ssm.ReferenceMessageCodec
-import com.seirs.common.ssm.SsmMessageCatalog
-import com.seirs.common.ssm.compileSsmHandshake
+import com.seirs.messagecodec.ReferenceMessageCatalog
+import com.seirs.messagecodec.ReferenceMessageCodec
+import com.seirs.radar.connections.HandshakeSequenceProperties
 import com.seirs.radar.connections.local.http.LocalConnectionController
 import com.seirs.radar.connections.local.http.MryConnectionStatusController
 import com.seirs.radar.connections.persistence.ConnectionDocument
@@ -12,9 +12,7 @@ import com.seirs.radar.records.ingest.IngestContext
 import com.seirs.radar.records.ingest.IngestProperties
 import com.seirs.radar.records.ingest.RadarMessageIngestor
 import com.seirs.radar.records.ingest.Transport
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.timeout
@@ -23,7 +21,9 @@ import org.springframework.boot.context.properties.bind.Bindable
 import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.core.env.StandardEnvironment
+import org.springframework.core.io.ByteArrayResource
 import org.springframework.core.io.ClassPathResource
+import org.springframework.core.io.Resource
 import org.springframework.http.MediaType
 import org.springframework.test.web.reactive.server.WebTestClient
 import reactor.core.publisher.Flux
@@ -133,10 +133,62 @@ class MryConnectionTest {
     }
 
     @Test
+    fun `a named subtype uses its profile and an unconfigured subtype starts a socket without rules`() {
+        val yaml = ByteArrayResource(
+            """
+            handshake_sequence:
+              local:
+                "[Radar 3]":
+                  "[Variant.A]":
+                    rules:
+                      - kind: sequence
+                        within: 5s
+                        expect:
+                          - ssm-message-id: mry.hello
+                            echo: true
+                  default:
+                    rules:
+                      - kind: sequence
+                        within: 5s
+                        expect:
+                          - ssm-message-id: mry.open
+                            echo: true
+            """.trimIndent().toByteArray(),
+        )
+        server().use { server ->
+            val configured = endpoint(server).copy(type = "Radar 3", subType = "Variant.A")
+            val definitions = Sinks.many().replay().latestOrDefault(listOf(configured))
+            val client = client(definitions.asFlux(), profileConfig = yaml)
+            client.start()
+            try {
+                server.accept().use { socket ->
+                    socket.soTimeout = 3000
+                    send(socket, 104)
+                    assertContentEquals(rdMessage(messageCode = 104), read(socket))
+                    awaitStatus(client, LocalConnectionStatus.CONNECTED)
+
+                    definitions.tryEmitNext(listOf(configured.copy(subType = "Unknown")))
+                    server.accept().use { replacement ->
+                        awaitStatus(client, LocalConnectionStatus.HANDSHAKE_PENDING)
+                        assertEquals(-1, socket.getInputStream().read())
+                        send(replacement, 104)
+                        send(replacement, 101)
+                        replacement.soTimeout = 200
+                        assertFailsWith<SocketTimeoutException> { read(replacement) }
+                        awaitStatus(client, LocalConnectionStatus.HANDSHAKE_PENDING)
+                    }
+                }
+            } finally {
+                client.stop()
+            }
+        }
+    }
+
+    @Test
     fun `local connection events replay current statuses and then send only changed IDs`() {
         server().use { mryServer ->
             server().use { otherServer ->
-                val mry = endpoint(mryServer).copy(type = "Radar 3")
+                val mry = endpoint(mryServer)
                 val second = ConnectionDocument("local-2", "Another unit", "127.0.0.1", otherServer.localPort, "RKB", "reference")
                 val ingestor = mock(RadarMessageIngestor::class.java)
                 val client = client(Flux.just(listOf(mry, second)), ingestor)
@@ -192,20 +244,26 @@ class MryConnectionTest {
     private fun client(
         definitions: Flux<List<ConnectionDocument>>,
         ingestor: RadarMessageIngestor = mock(RadarMessageIngestor::class.java),
+        profileConfig: Resource? = null,
     ): LocalConnections {
-        val resources = YamlPropertySourceLoader().load("mry-test", ClassPathResource("application.yml"))
+        val loader = YamlPropertySourceLoader()
         val environment = StandardEnvironment()
-        resources.forEach(environment.propertySources::addFirst)
-        val settings = Binder.get(environment)
+        loader.load("reference-config", ClassPathResource("application.yml")).forEach(environment.propertySources::addFirst)
+        if (profileConfig != null) {
+            loader.load("profile-config", profileConfig).forEach(environment.propertySources::addFirst)
+        }
+        val binder = Binder.get(environment)
+        val settings = binder
             .bind("radar.mry", Bindable.of(MryConnectionProperties::class.java))
+            .get()
+        val profiles = binder
+            .bind("handshake-sequence", Bindable.of(HandshakeSequenceProperties::class.java))
             .get()
         val codec = ReferenceMessageCodec()
         val maxBytes = IngestProperties().maxMessageBytes
-        val mapper = JsonMapper.builder().findAndAddModules().build()
-        val catalog = SsmMessageCatalog(ClassPathResource("SSM.json"), mapper, codec, maxBytes)
+        val catalog = ReferenceMessageCatalog.loadBundled(codec, maxBytes)
         val tcp = LocalTcpConnection(settings, maxBytes, ingestor, codec, catalog)
-        val rules = compileSsmHandshake(settings.handshake, catalog)
-        return LocalConnections(definitions, tcp) { definition -> rules.takeIf { definition.id == referenceId } }
+        return LocalConnections(definitions, tcp, profiles.compileLocal(catalog))
     }
 
     private fun server() = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 5000 }
@@ -227,9 +285,10 @@ class MryConnectionTest {
         return ByteArray(input.readInt()).also(input::readFully)
     }
 
-    private fun awaitStatus(client: LocalConnections, status: LocalConnectionStatus): Unit = runBlocking {
-        withTimeout(4000) {
-            while (client.referenceMryStatus() != status) delay(10)
-        }
+    private fun awaitStatus(client: LocalConnections, status: LocalConnectionStatus) {
+        val snapshot = client.events()
+            .filter { states -> states.any { it.definition.id == referenceId && it.status == status } }
+            .blockFirst(Duration.ofSeconds(4))
+        checkNotNull(snapshot)
     }
 }

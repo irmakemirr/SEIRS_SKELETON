@@ -15,6 +15,7 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
+    implementation(project(":message-codec"))
 
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb-reactive")

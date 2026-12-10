@@ -63,7 +63,7 @@ data class MessageDefinition(
 class InvalidMessageException(message: String) : RuntimeException(message)
 
 /**
- * Reference message format used by RBI's ReferenceMessageCodec (big-endian).
+ * Reference message format used by the message codec library (big-endian).
  * 'R''D' | version u8=1 | direction u8 (0 RECEIVED, 1 SENT) | messageCode i32 | hasSubCode u8 | subCode i32 |
  * radarId, radarType, messageName, messageType (her biri u16 uzunluk + UTF-8) | gövde
  */

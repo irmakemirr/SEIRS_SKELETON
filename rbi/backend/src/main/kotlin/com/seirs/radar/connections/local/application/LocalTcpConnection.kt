@@ -3,9 +3,9 @@ package com.seirs.radar.connections.local.application
 import com.seirs.common.handshake.Handshake
 import com.seirs.common.handshake.HandshakeAction
 import com.seirs.common.handshake.HandshakeRule
-import com.seirs.common.ssm.RadarMessageParseException
-import com.seirs.common.ssm.ReferenceMessageCodec
-import com.seirs.common.ssm.SsmMessageCatalog
+import com.seirs.messagecodec.RadarMessageParseException
+import com.seirs.messagecodec.ReferenceMessageCatalog
+import com.seirs.messagecodec.ReferenceMessageCodec
 import com.seirs.radar.connections.persistence.ConnectionDocument
 import com.seirs.radar.network.toIpAddressOrNull
 import com.seirs.radar.records.ingest.IngestContext
@@ -30,7 +30,7 @@ internal class LocalTcpConnection(
     private val maxMessageBytes: Int,
     private val ingestor: RadarMessageIngestor,
     private val codec: ReferenceMessageCodec,
-    private val catalog: SsmMessageCatalog,
+    private val catalog: ReferenceMessageCatalog,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 

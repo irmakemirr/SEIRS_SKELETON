@@ -84,8 +84,8 @@ For a synthetic profile with `OPEN → READY` and `atLeastDistinct(2, HELLO, REA
 
 | Owner | Responsibility |
 | --- | --- |
-| `:common` handshake package | Rule DSL, compiled lookup, per-session rule evaluation, and match and reply results. |
-| `:common` SSM package | Reference codec, catalog lookup, response encoding, and compilation of SSM expectations into handshake rules. |
+| `:common` handshake package | Rule DSL, profile compilation, per-session rule evaluation, and match and reply results. |
+| `:message-codec` library | Reference binary codec, SSM catalog lookup, and response encoding. |
 | Startup coordinator | Reusable per-link session lifecycle, startup deadline, write completion, and state transitions. Keep adapter calls behind a small interface. |
 | Integration in RBI | Link identity, catalog and profile selection, transport and retry behavior, frame handling, and normal message handling. |
 | Product consuming connection state | Decide which links are required for a feature. Any aggregate readiness should derive from per-link states and the product's configured dependencies. |

@@ -16,7 +16,7 @@ A local integration can run on a separate host within the same logical node. Pro
 
 **Connection management** offers separate Local, Nodal, and External screens. Each screen lists, creates, edits, and deletes records in its own group. A record contains a database ID, user-defined unit ID, name, IP address, port, type, and optional sub-type. RBI assigns the database ID at creation and keeps it on edits. Saving a record requires a unit ID and a numeric IPv4 or IPv6 address.
 
-The Local list loads saved configuration on page load and refreshes it after a write from that screen. The server pushes connection status changes separately. Red means `NOT_CONNECTED`, yellow means `HANDSHAKE_PENDING` (Handshake waiting), and green means `CONNECTED`. TCP up starts in Handshake waiting. An assigned handshake must complete before the row turns green. A connection without a profile stays in Handshake waiting and keeps receiving messages. The operations team owns handshake rule definitions. Nodal and External screens manage configuration records.
+The Local list loads saved configuration on page load and refreshes it after a write from that screen. The server pushes connection status changes separately. Red means `NOT_CONNECTED`, yellow means `HANDSHAKE_PENDING` (Handshake waiting), and green means `CONNECTED`. TCP up starts in Handshake waiting. An assigned handshake must complete before the row turns green. RBI selects a profile by connection category, type, and sub-type. A connection without a matching profile stays in Handshake waiting and keeps receiving messages. The operations team owns handshake rule definitions. Nodal and External screens manage configuration records.
 
 ## Super Set Message
 

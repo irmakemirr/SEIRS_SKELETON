@@ -1,4 +1,4 @@
-package com.seirs.common.ssm
+package com.seirs.messagecodec
 
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer

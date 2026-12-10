@@ -8,3 +8,4 @@ external.simulation
 
 # Developer-specific IntelliJ run configuration
 .run/Simulator (local).run.xml
+*STARTUP-SEQUENCE.md

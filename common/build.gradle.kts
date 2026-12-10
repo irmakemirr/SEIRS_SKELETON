@@ -31,7 +31,6 @@ dependencyManagement {
 dependencies {
     // Public API'de görünen tipler (ProblemDetail, HttpStatus) -> api
     api("org.springframework:spring-web")
-    api("tools.jackson.core:jackson-databind")
     implementation("org.springframework.boot:spring-boot-autoconfigure")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.slf4j:slf4j-api")
