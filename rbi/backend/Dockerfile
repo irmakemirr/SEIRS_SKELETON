@@ -2,7 +2,7 @@
 #
 # Build context: REPO KÖKÜ olmalı (Gradle wrapper ve kök build dosyaları kökte):
 #   docker build -f rbi/backend/Dockerfile -t seirs-rbi-backend .
-# The build includes common and the RBI backend.
+# The build includes common, the reference message codec, and the RBI backend.
 #
 # Çalışma zamanı ortam değişkenleri:
 #   SPRING_MONGODB_URI   (zorunlu) örn. mongodb://user:pass@mongo:27017/radar?authSource=radar
@@ -22,6 +22,8 @@ COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
 COPY common/build.gradle.kts common/
 COPY common/src common/src
+COPY message-codec/build.gradle.kts message-codec/
+COPY message-codec/src/main message-codec/src/main
 COPY rbi/backend/build.gradle.kts rbi/backend/
 COPY rbi/backend/src rbi/backend/src
 # /root/.gradle (Gradle dağıtımı + bağımlılıklar) "radar-gradle" adlı BuildKit cache mount'unda tutulur:

@@ -1,8 +1,8 @@
 package com.seirs.radar.records.ingest
 
-import com.seirs.common.ssm.RadarMessageParseException
-import com.seirs.common.ssm.ReferenceMessageCodec
-import com.seirs.common.ssm.ReferenceMessageHeader
+import com.seirs.messagecodec.RadarMessageParseException
+import com.seirs.messagecodec.ReferenceMessageCodec
+import com.seirs.messagecodec.ReferenceMessageHeader
 import com.seirs.radar.records.application.Direction
 import com.seirs.radar.records.application.NewRadarRecord
 import com.seirs.radar.records.application.RadarMessage

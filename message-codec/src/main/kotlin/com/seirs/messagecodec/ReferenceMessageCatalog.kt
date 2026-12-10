@@ -1,17 +1,17 @@
-package com.seirs.common.ssm
+package com.seirs.messagecodec
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import org.springframework.core.io.Resource
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
+import java.io.InputStream
 import java.util.HexFormat
 
-class SsmMessageCatalog(
-    source: Resource,
-    objectMapper: ObjectMapper,
+class ReferenceMessageCatalog(
+    source: InputStream,
     private val codec: ReferenceMessageCodec,
     private val maxMessageBytes: Int,
 ) {
-    private val messages = source.inputStream.use { objectMapper.readValue(it, Array<SsmMessage>::class.java) }
+    private val messages = source.use { catalogMapper.readValue(it, Array<MessageDefinition>::class.java) }
     private val byId = messages.associateBy { it.id }
     private val byWireId = messages.associateBy { WireId(it.messageCode, it.subCode) }
 
@@ -35,10 +35,10 @@ class SsmMessageCatalog(
         encode(message(id), "", "")
     }
 
-    private fun message(id: String): SsmMessage =
+    private fun message(id: String): MessageDefinition =
         requireNotNull(byId[id]) { "Unknown SSM message ID '$id'" }
 
-    private fun encode(message: SsmMessage, radarId: String, radarType: String): ByteArray {
+    private fun encode(message: MessageDefinition, radarId: String, radarType: String): ByteArray {
         val header = ReferenceMessageHeader(
             messageName = message.messageName,
             messageType = message.messageType,
@@ -52,9 +52,20 @@ class SsmMessageCatalog(
     }
 
     private data class WireId(val messageCode: Int, val subCode: Int?)
+
+    companion object {
+        private val catalogMapper = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
+
+        fun loadBundled(codec: ReferenceMessageCodec, maxMessageBytes: Int): ReferenceMessageCatalog {
+            val source = checkNotNull(ReferenceMessageCatalog::class.java.getResourceAsStream("SSM.json")) {
+                "Bundled SSM message catalog is missing"
+            }
+            return ReferenceMessageCatalog(source, codec, maxMessageBytes)
+        }
+    }
 }
 
-private data class SsmMessage(
+private data class MessageDefinition(
     @JsonProperty("ssm-message-id") val id: String,
     val messageName: String,
     val messageType: String,

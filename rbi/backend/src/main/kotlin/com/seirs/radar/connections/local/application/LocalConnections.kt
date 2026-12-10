@@ -21,7 +21,7 @@ internal data class LocalConnectionState(
 internal class LocalConnections(
     private val definitions: Flux<List<ConnectionDocument>>,
     private val tcp: LocalTcpConnection,
-    private val handshakeRulesFor: (ConnectionDocument) -> List<HandshakeRule>?,
+    private val handshakeRules: Map<String, Map<String, List<HandshakeRule>>>,
 ) : SmartLifecycle {
     private val log = LoggerFactory.getLogger(javaClass)
     private val snapshots = Sinks.many().replay().latest<List<LocalConnectionState>>()
@@ -64,7 +64,9 @@ internal class LocalConnections(
         publishSnapshot()
 
         connections.values.filter { it.client == null }.forEach { tracked ->
-            tracked.client = tcp.connect(tracked.definition, handshakeRulesFor(tracked.definition)) {
+            val definition = tracked.definition
+            val rules = handshakeRules[definition.type]?.get(definition.subType ?: "default")
+            tracked.client = tcp.connect(definition, rules) {
                 updateStatus(tracked, it)
             }.subscribe()
         }
@@ -98,7 +100,7 @@ internal class LocalConnections(
     override fun isRunning(): Boolean = run != null
 
     private fun ConnectionDocument.sameEndpoint(other: ConnectionDocument): Boolean =
-        ip == other.ip && port == other.port && type == other.type
+        ip == other.ip && port == other.port && type == other.type && subType == other.subType
 
     private class TrackedConnection(var definition: ConnectionDocument) {
         var status = LocalConnectionStatus.NOT_CONNECTED

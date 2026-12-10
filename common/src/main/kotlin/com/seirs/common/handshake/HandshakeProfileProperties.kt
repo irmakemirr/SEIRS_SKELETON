@@ -1,13 +1,9 @@
-package com.seirs.common.ssm
+package com.seirs.common.handshake
 
-import com.seirs.common.handshake.Expectations
-import com.seirs.common.handshake.HandshakeAction
-import com.seirs.common.handshake.HandshakeRule
-import com.seirs.common.handshake.anyOf
 import java.time.Duration
 import kotlin.time.toKotlinDuration
 
-data class SsmHandshakeProperties(val rules: List<Rule> = emptyList()) {
+data class HandshakeProfileProperties(val rules: List<Rule> = emptyList()) {
     enum class Kind { SEQUENCE, AT_LEAST_DISTINCT }
 
     data class Rule(
@@ -30,19 +26,20 @@ data class SsmHandshakeProperties(val rules: List<Rule> = emptyList()) {
     }
 }
 
-fun compileSsmHandshake(
-    properties: SsmHandshakeProperties,
-    catalog: SsmMessageCatalog,
+fun compileHandshakeRules(
+    properties: HandshakeProfileProperties,
+    requireMessage: (String) -> Unit,
+    validateResponse: (String) -> Unit,
 ): List<HandshakeRule> = anyOf {
     properties.rules.forEach { rule ->
         val within = rule.within.toKotlinDuration()
         val define: Expectations.() -> Unit = {
             rule.expect.forEach { expectation ->
-                catalog.requireMessage(expectation.ssmMessageId)
+                requireMessage(expectation.ssmMessageId)
                 val action = when {
                     expectation.echo -> HandshakeAction.Echo
                     expectation.replySsmMessageId != null -> {
-                        catalog.validateResponse(expectation.replySsmMessageId)
+                        validateResponse(expectation.replySsmMessageId)
                         HandshakeAction.Respond(expectation.replySsmMessageId)
                     }
                     else -> null
@@ -51,11 +48,11 @@ fun compileSsmHandshake(
             }
         }
         when (rule.kind) {
-            SsmHandshakeProperties.Kind.SEQUENCE -> {
+            HandshakeProfileProperties.Kind.SEQUENCE -> {
                 require(rule.count == null) { "Sequence rules do not take a match count" }
                 sequence(within, define)
             }
-            SsmHandshakeProperties.Kind.AT_LEAST_DISTINCT -> {
+            HandshakeProfileProperties.Kind.AT_LEAST_DISTINCT -> {
                 val count = requireNotNull(rule.count) { "Distinct rules require a match count" }
                 atLeastDistinct(count, within, define)
             }
