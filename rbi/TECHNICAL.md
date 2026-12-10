@@ -6,45 +6,50 @@ Backend sources live under `backend/src/main/kotlin/com/seirs/radar/`.
 
 | Area | Start here |
 | --- | --- |
+| RBI connection integrations | [`connections/`](backend/src/main/kotlin/com/seirs/radar/connections) |
 | HTTP API and DTOs | `records/http/RadarRecordController.kt` and `records/http/RadarRecordDtos.kt` |
 | Record operations and detail decoding hook | `records/application/RadarRecordService.kt` and `records/application/RadarMessageDecoder.kt` |
 | Reference ingest | `records/ingest/RadarIngestListeners.kt` and `records/ingest/RadarMessageIngest.kt` |
-| MRY TCP connection and endpoint storage | `external/mry/MryConnection.kt` and `external/mry/persistence/MryEndpointStore.kt` |
-| MRY handshake configuration and SSM mapping | `external/mry/handshake/MryHandshakeConfiguration.kt` and `external/mry/handshake/SsmMessageCatalog.kt` |
+| Local connections and MongoDB storage | `connections/local/application/LocalConnections.kt` and `connections/local/persistence/LocalConnectionStore.kt` |
+| Connection CRUD API and shared record shape | `connections/http/ConnectionCrudController.kt` and `connections/persistence/ConnectionStore.kt` |
+| Local TCP transport and connection wiring | `connections/local/application/LocalTcpConnection.kt` and `connections/local/application/LocalConnectionsConfiguration.kt` |
+| Reference SSM codec, catalog, and rule compiler | [`common` SSM package](../common/src/main/kotlin/com/seirs/common/ssm) |
 | Shared handshake DSL and state machine | [`common` handshake package](../common/src/main/kotlin/com/seirs/common/handshake) |
-| MRY status API | `external/mry/http/MryConnectionStatusController.kt` |
+| Local connection events | `connections/local/http/LocalConnectionController.kt` and `frontend/public/connections.js` |
 | Persistence and pagination | `records/persistence/RadarRecordDocument.kt` and `records/persistence/RadarRecordQueryRepository.kt` |
 
-The [reference message codec](message-parser/src/main/kotlin/com/seirs/radar/parser/ReferenceMessageCodec.kt) lives in the sibling `message-parser/` source directory. The backend compiles those sources into its main source set. The ingest adapter maps the parsed header and raw bytes to `NewRadarRecord` and passes it to `RadarRecordService`, which owns persistence.
+The ingest adapter uses the shared reference codec to parse SSM headers, maps the parsed header and raw bytes to `NewRadarRecord`, and passes it to `RadarRecordService`, which owns persistence.
 
-The browser UI lives in `frontend/public/index.html` and `frontend/public/records.js`.
+The records UI lives in `frontend/public/index.html` and `frontend/public/records.js`. **Connection management** links to `frontend/public/local-connections.html`, `nodal-connections.html`, and `external-connections.html`. The three screens use the shared `connections.js` for the base form and table.
+
+Nginx serves the static frontend with `Cache-Control: no-cache` so browsers revalidate their copies. The connection screens reference a versioned script URL. Update its version when releasing a breaking change to the connection API or event stream.
+
+The `connections/` package in `:rbi-backend` groups integrations into `local`, `nodal`, and `external`. Each group owns its own application logic, HTTP API, and persistence. MRY is handled in `connections/local/application`.
 
 ## Runtime
 
 - The backend uses WebFlux, Kotlin coroutines, and reactive MongoDB. The `radar_records` collection stores payload bytes as binary data and has a compound index for the descending action time and ID sort.
-- Reference ingest uses Reactor Netty listeners. TCP `9000` uses a four-byte big-endian length prefix and UDP `9001` treats each datagram as one message. Listener settings live under `radar.ingest` in [application.yml](backend/src/main/resources/application.yml).
+- Reference ingest uses Reactor Netty listeners. TCP `9000` uses a four-byte big-endian length prefix and UDP `9001` treats each datagram as one message. Listener settings live under `radar.ingest` in [application.yml](backend/src/main/resources/application.yml). Set `radar.ingest.ip` to a numeric bind address. The default is `0.0.0.0`.
 - [Compose](docker-compose.yml) runs the backend, Nginx frontend, and MongoDB 8. MongoDB data persists in the `mongo-data` volume. Nginx proxies `/api/` to `rbi-backend:8080`.
 - Use [.env.example](.env.example) to find local port and database settings. RKB reaches RBI via the published backend API port when both stacks run locally.
 
+## Connection storage and events
+
+The connections use separate MongoDB collections `local_connections`, `nodal_connections`, and `external_connections`. The base document fields are `_id` (exposed as `id`), `unitId`, `name`, `ip`, `port`, `type`, and `sub-type`. RBI creates a string UUID for each new record. Operators enter `unitId` as text, which preserves leading zeroes. The runtime uses numeric IP addresses directly and tracks active local sessions by database ID.
+
+The application starts with the records present in the three current collections. The local adapter opens a TCP session for each local record and accepts a set of compiled handshake rules from the application wiring. TCP up reports `HANDSHAKE_PENDING`, including when the session has no assigned rules. Frame ingestion runs throughout the session. For the reference simulator, enter its container IP on the shared RBI network and the port shown by its TCP listener. Container IPs can change when Compose recreates a container. The bundled reference configuration supplies the simulator's example rules to `MRY` records. Operational profiles and their assignment remain a product configuration decision.
+
+Each group exposes `GET` and `POST` at `/api/v1/{group}-connections` and `GET`, `PUT`, and `DELETE` at `/api/v1/{group}-connections/{id}`, where `group` is `local`, `nodal`, or `external`. The write body contains `unitId`, `name`, `ip`, `port`, `type`, and optional `sub-type`. Both `POST` and `PUT` require a numeric IPv4 or IPv6 address and a port between 1 and 65535. To migrate an older record with a hostname, replace only its `ip` value with the verified address through MongoDB and restart RBI. Validation errors contain a `detail` message for the form.
+
+Each screen reads its configured list through REST at page load and after a successful write from that screen. `GET /api/v1/local-connections/events` returns `text/event-stream`. Each data event contains one `id` and `status`. A new subscription receives the current status for each active record, then individual changes. The browser updates status cells by ID and gets the configured rows from REST. SSE comments keep idle proxy connections open.
+
 ## MRY handshake in the reference environment
 
-RBI reads the MRY address from the `mry_connection_settings` collection in its MongoDB database, using the document with `_id: "mry"`. On first use, `RADAR_MRY_HOST` and `RADAR_MRY_PORT` seed that document. The reference defaults are `127.0.0.1:9100` for a host-based run and `simulator:9100` in Compose. Subsequent starts reuse the persisted address. RBI retries failed connections and logs `CONNECTED`, `HANDSHAKE`, and `DISCONNECTED`.
+See the [connection startup sequence proposal](STARTUP-SEQUENCE.md) for the reusable session lifecycle and message lookup design.
 
-Update the document atomically in MongoDB to change the address while RBI is running. In `mongosh`, select the RBI `radar` database and run the following command.
+Use the shared network settings from `simulator/.env.example` in `simulator/.env`. Run `docker compose up -d` from `rbi/` first, then from `simulator/`. Set Listen IP in the simulator to its interface address or `0.0.0.0` for all IPv4 interfaces. The Local connection record uses the simulator's reachable container IP and the same TCP port. The simulator joins `rbi_default` and accepts connections once listening is enabled in the UI.
 
-```javascript
-db.mry_connection_settings.updateOne(
-  { _id: "mry" },
-  { $set: { host: "simulator", port: 9100 } },
-  { upsert: true },
-)
-```
-
-RBI checks for changes once per `radar.mry.endpoint-refresh-interval`, which defaults to one second. A changed address closes the previous socket and starts a new handshake. An unchanged address leaves the existing socket in place.
-
-Use the shared network settings from `simulator/.env.example` in `simulator/.env`. Match `SIM_LISTENER_PORT` to the port stored in MongoDB. Run `docker compose up -d` from `rbi/` first, then from `simulator/`. The simulator joins `rbi_default` and accepts connections once listening is enabled in the UI.
-
-Standalone simulator runs use the default Compose network settings. The TCP listener binds to loopback by default, and UDP messages can reach RBI's published UDP port through `host.docker.internal`.
+The simulator uses `SIM_LISTENER_IP` and `SIM_LISTENER_PORT` as initial TCP listener values. The UDP target takes a numeric IP through the UI or `SIM_TARGET_IP`. For a shared Compose network, use RBI's container IP for the UDP target and in `SIM_RBI_BASE_URL`. A standalone run without Compose uses loopback defaults.
 
 The simulator browser tab schedules periodic sends. Each one-shot or periodic send calls `POST /api/messages/{id}/send`. The simulator backend sends one message per request. TCP sends use the connection accepted by the listener and return an error while RBI is disconnected. The browser keeps sending at the configured interval after errors, and delivery resumes when RBI reconnects. Closing the tab stops its schedules. UDP uses its own destination.
 
@@ -52,10 +57,10 @@ Use the simulator's TCP presets. The example sequence expects `mry.open`, `mry.i
 
 Configure IDs, durations, and thresholds under `radar.mry.handshake` in [application.yml](backend/src/main/resources/application.yml). Each expectation uses `ssm-message-id` and advances silently by default. Set `echo: true` to return the incoming bytes, or set `reply-ssm-message-id` to reference a response in `SSM.json`. An SSM response inherits radar ID and type from the request and is sent with direction `SENT`. The simulator displays the latest response in hex.
 
-The configuration compiles into the Kotlin DSL when the client is constructed. When a message advances multiple rules, a configured reply takes precedence over an echo. An expired attempt clears the affected rule so its next match can open a new window.
+The MRY adapter loads its reference catalog from RBI resources and calls the shared SSM rule compiler when the client is constructed. When a message advances multiple rules, a configured reply takes precedence over an echo. An expired attempt clears the affected rule so its next match can open a new window.
 
-`GET /api/v1/mry-connection` exposes the current MRY connection status. The radar records page reads it through its own origin. The simulator reads the same status from RBI using `SIM_RBI_BASE_URL` while a TCP client is attached. Both pages show a check when RBI reports `HANDSHAKE`.
+The simulator uses `SIM_RBI_BASE_URL` to read `GET /api/v1/mry-connection`. The compatibility endpoint prefers the MRY record with ID `mry` when present and otherwise uses the first MRY record by name and ID. It retains `DISCONNECTED`, `CONNECTED`, and `HANDSHAKE` as its response values.
 
 ## Verification
 
-Run `:common:test` and `:rbi-backend:test` with the root Gradle wrapper. The RBI integration tests use MongoDB Testcontainers and require Docker. `MryConnectionTest` checks catalog matching, replies, and endpoint changes on loopback TCP sockets. `MryEndpointStoreIT` verifies endpoint persistence in MongoDB.
+Run `:common:test` and `:rbi-backend:test` with the root Gradle wrapper. The RBI integration tests use MongoDB Testcontainers and require Docker. `MryConnectionTest` checks catalog matching, replies, endpoint replacement, and SSE status updates on loopback TCP sockets. `ConnectionCrudIT` verifies CRUD, collection isolation, empty state behavior, and local SSE updates.

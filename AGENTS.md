@@ -13,15 +13,15 @@ SEIRS is a reference implementation for an intranet project. This repository doc
 
 | Area | Role | Starting point |
 | --- | --- | --- |
-| `rbi/` | Radar record ingestion, storage, and browsing | [RBI agent guide](rbi/AGENTS.md) |
+| `rbi/` | Connection management and radar record ingestion, storage, and browsing | [RBI agent guide](rbi/AGENTS.md) |
 | `rkb/` | Independent application scaffold with an HTTP connection to RBI | [RKB agent guide](rkb/AGENTS.md) |
 | `simulator/` | Dockerized MRY stand-in for local RBI development | [RBI simulator setup](rbi/TECHNICAL.md) |
-| `common/` | Shared web support and the transport-independent handshake engine | [Common build](common/build.gradle.kts) |
+| `common/` | Shared web support, SSM reference utilities, and the transport-independent handshake engine | [Common build](common/build.gradle.kts) |
 | `document/` | Project architecture documentation | [Container diagram](document/container-diagram.md) |
 
 - Both backends use Kotlin and Spring Boot WebFlux. The root [Gradle build](build.gradle.kts) configures the JDK 25 toolchain. [Gradle settings](settings.gradle.kts) map the backend directories to `:rbi-backend` and `:rkb-backend`.
 - Each product has its own Compose stack and Nginx frontend. RKB accesses RBI over HTTP at runtime. Keep product behavior in its owning module and reserve `:common` for behavior genuinely shared by the backends.
-- The shared handshake engine and DSL live under `com.seirs.common.handshake`. Each integration owns its transport, message mapping, and rules configuration.
+- The shared handshake engine and DSL live under `com.seirs.common.handshake`. The reference codec, SSM catalog, and SSM rule configuration compiler live under `com.seirs.common.ssm`. Each integration owns its transport, catalog selection, and configured rules.
 - Run the relevant Gradle task from the repository root. Use `./gradlew` on Unix-like shells or `.\gradlew.bat` on Windows. For shared web changes, start with `:common:test` and check affected callers in both backends.
 
 ## Keeping this guide current
