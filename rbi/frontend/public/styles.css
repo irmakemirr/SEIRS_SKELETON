@@ -88,9 +88,16 @@ th { font-size: 12px; color: var(--muted); font-weight: 600; }
 td input { width: 100px; }
 td input.changed { border-color: var(--accent); background: #eef4ff; }
 .state { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
-.state.on { color: var(--ok); background: #e6f4e7; }
-.state.off { color: var(--muted); background: #eceff3; }
+.state.connection-down { color: var(--danger); background: #fde9e7; }
+.state.connection-pending { color: #755200; background: #fff2b8; }
+.state.connection-ready { color: var(--ok); background: #e6f4e7; }
 .table-wrap { overflow-x: auto; }
+.connection-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.connection-tabs a { color: var(--muted); text-decoration: none; padding: 7px 10px; border-radius: 4px; }
+.connection-tabs a[aria-current="page"] { color: var(--accent); background: #e3efff; font-weight: 600; }
+.connections-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.connections-heading h2 { margin: 0; }
+#connection-feedback.error { color: var(--danger); }
 
 /* Kayıt accordion */
 .records { display: flex; flex-direction: column; gap: 6px; }

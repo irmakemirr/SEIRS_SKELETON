@@ -3,6 +3,7 @@ const listenerButton = listenerForm.querySelector('button');
 const listenerState = document.getElementById('tcp-listener-state');
 const handshakeState = document.getElementById('tcp-handshake-state');
 const listenerError = document.getElementById('tcp-listener-error');
+const listenIp = listenerForm.elements.ip;
 const listenPort = listenerForm.elements.port;
 const listenerPath = '/api/tcp-listener';
 let currentListener;
@@ -10,9 +11,13 @@ let updatingListener = false;
 let readingListener = false;
 let listenerRevision = 0;
 
-function showListener(listener, updatePort = false) {
+function showListener(listener, updateEndpoint = false) {
   currentListener = listener;
-  if (updatePort || listener.listening) listenPort.value = listener.port;
+  if (updateEndpoint || listener.listening) {
+    listenIp.value = listener.ip;
+    listenPort.value = listener.port;
+  }
+  listenIp.disabled = listener.listening;
   listenPort.disabled = listener.listening;
   listenerButton.textContent = listener.listening ? 'Stop listening' : 'Start listening';
   const state = listener.connected ? 'RBI connected' : listener.listening ? 'Waiting for RBI' : 'Listener stopped';
@@ -24,7 +29,7 @@ function showListener(listener, updatePort = false) {
   handshakeState.classList.toggle('handshake-complete', listener.handshakeComplete === true);
 }
 
-async function refreshListener(updatePort = false) {
+async function refreshListener(updateEndpoint = false) {
   if (updatingListener || readingListener) return;
   readingListener = true;
   const revision = listenerRevision;
@@ -33,7 +38,7 @@ async function refreshListener(updatePort = false) {
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
-    if (revision === listenerRevision) showListener(listener, updatePort);
+    if (revision === listenerRevision) showListener(listener, updateEndpoint);
   } catch (err) {
     if (revision === listenerRevision) {
       listenerState.textContent = 'Listener status unavailable: ' + err.message;
@@ -55,6 +60,7 @@ listenerForm.addEventListener('submit', async (event) => {
   try {
     const listener = await call('PUT', listenerPath, {
       listening: !currentListener?.listening,
+      ip: listenIp.value.trim(),
       port: Number(listenPort.value),
     }, { signal: AbortSignal.timeout(5000) });
     showListener(listener, true);

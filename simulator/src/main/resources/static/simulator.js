@@ -42,7 +42,7 @@ const targetForm = document.getElementById('target');
 
 async function loadTarget() {
   const t = await call('GET', '/api/target');
-  targetForm.elements.host.value = t.host;
+  targetForm.elements.ip.value = t.ip;
   targetForm.elements.udpPort.value = t.udpPort;
 }
 
@@ -50,7 +50,7 @@ targetForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = targetForm.elements;
   try {
-    await call('PUT', '/api/target', { host: f.host.value.trim(), udpPort: Number(f.udpPort.value) });
+    await call('PUT', '/api/target', { ip: f.ip.value.trim(), udpPort: Number(f.udpPort.value) });
     setStatus('Hedef kaydedildi; bağlantılar bir sonraki gönderimde yenilenir.', 'ok');
   } catch (err) {
     setStatus('Hedef kaydedilemedi: ' + err.message, 'error');

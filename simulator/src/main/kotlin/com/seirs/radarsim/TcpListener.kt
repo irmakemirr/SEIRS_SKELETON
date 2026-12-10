@@ -12,20 +12,22 @@ import reactor.core.publisher.Mono
 import reactor.netty.Connection
 import reactor.netty.DisposableServer
 import reactor.netty.tcp.TcpServer
+import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 
-data class TcpListenerRequest(val listening: Boolean, val port: Int = 9100)
+data class TcpListenerRequest(val listening: Boolean, val port: Int = 9100, val ip: String? = null)
 
 @ConfigurationProperties("sim.listener")
-data class TcpListenerProperties(val host: String = "127.0.0.1", val port: Int = 9100) {
+data class TcpListenerProperties(val ip: String = "127.0.0.1", val port: Int = 9100) {
     init {
-        require(host.isNotBlank()) { "TCP listen host must be nonblank" }
+        require(ip.toIpAddressOrNull() != null) { "TCP listen IP must be an IPv4 or IPv6 address" }
         require(port in 1..65535) { "TCP listen port must be between 1 and 65535" }
     }
 }
 
 data class TcpListenerStatus(
     val listening: Boolean,
+    val ip: String,
     val port: Int,
     val connected: Boolean,
     val lastReplyHex: String?,
@@ -33,32 +35,36 @@ data class TcpListenerStatus(
 )
 
 @Component
-class TcpListener(private val settings: TcpListenerProperties) {
+class TcpListener(settings: TcpListenerProperties) {
     private val lifecycle = Mutex()
     private val writes = Mutex()
 
     @Volatile private var active: Listener? = null
-    @Volatile private var port = settings.port
+    @Volatile private var selected = Endpoint(settings.ip, settings.port)
 
     fun status(): TcpListenerStatus {
         val listener = active
-        return listener?.status() ?: TcpListenerStatus(false, port, false, null)
+        val endpoint = selected
+        return listener?.status() ?: TcpListenerStatus(false, endpoint.ip, endpoint.port, false, null)
     }
 
     suspend fun configure(request: TcpListenerRequest): TcpListenerStatus = lifecycle.withLock {
         if (request.port !in 1..65535) throw InvalidMessageException("TCP listen port must be between 1 and 65535")
-        if (request.listening && active?.port == request.port) return@withLock status()
+        val endpoint = Endpoint(request.ip?.trim() ?: selected.ip, request.port)
+        val bindIp = endpoint.ip.toIpAddressOrNull()
+            ?: throw InvalidMessageException("TCP listen IP must be an IPv4 or IPv6 address")
+        if (request.listening && active?.endpoint == endpoint) return@withLock status()
         stopListening()
-        port = request.port
         if (request.listening) {
-            val next = Listener(port)
-            next.server = TcpServer.create().host(settings.host).port(port)
+            val next = Listener(endpoint)
+            next.server = TcpServer.create().bindAddress { InetSocketAddress(bindIp, endpoint.port) }
                 .doOnConnection(next::accept)
                 .handle { inbound, _ -> inbound.receive().asByteArray().doOnNext(next::reply).then() }
                 .bind()
                 .awaitSingle()
             active = next
         }
+        selected = endpoint
         status()
     }
 
@@ -87,7 +93,9 @@ class TcpListener(private val settings: TcpListenerProperties) {
         active?.close()
     }
 
-    private class Listener(val port: Int) {
+    private data class Endpoint(val ip: String, val port: Int)
+
+    private class Listener(val endpoint: Endpoint) {
         lateinit var server: DisposableServer
         private var open = true
         private var client: Connection? = null
@@ -117,7 +125,7 @@ class TcpListener(private val settings: TcpListenerProperties) {
             lastReplyHex = Hex.encode(payload, limit = 48)
         }
 
-        fun status() = TcpListenerStatus(true, port, connection() != null, lastReplyHex)
+        fun status() = TcpListenerStatus(true, endpoint.ip, endpoint.port, connection() != null, lastReplyHex)
 
         fun close() {
             val connection = synchronized(this) {

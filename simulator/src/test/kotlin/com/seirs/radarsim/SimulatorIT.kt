@@ -72,10 +72,15 @@ class SimulatorIT {
     @Test
     fun `TCP listener sends to the connected client and receives its reply`() {
         val listenPort = ServerSocket(0).use { it.localPort }
-        val start = TcpListenerRequest(true, listenPort)
+        val start = TcpListenerRequest(true, listenPort, ip = "127.0.0.1")
         setListener(start)
         try {
             Socket("127.0.0.1", listenPort).use { socket ->
+                assertEquals("127.0.0.1", listenerStatus().ip)
+                client.put().uri("/api/tcp-listener").bodyValue(start.copy(ip = "simulator")).exchange()
+                    .expectStatus().isBadRequest
+                    .expectBody().jsonPath("$.detail").isEqualTo("TCP listen IP must be an IPv4 or IPv6 address")
+                assertEquals("127.0.0.1", listenerStatus().ip)
                 socket.soTimeout = 3000
                 val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
                 while (!listenerStatus().connected && System.nanoTime() < deadline) Thread.sleep(10)
@@ -107,6 +112,15 @@ class SimulatorIT {
 
     private fun setListener(request: TcpListenerRequest) {
         client.put().uri("/api/tcp-listener").bodyValue(request).exchange().expectStatus().isOk
+    }
+
+    @Test
+    fun `UDP target accepts an IP and rejects hostnames`() {
+        client.put().uri("/api/target").bodyValue(Target("simulator", udpServer.port())).exchange()
+            .expectStatus().isBadRequest
+            .expectBody().jsonPath("$.detail").isEqualTo("UDP target IP must be an IPv4 or IPv6 address")
+        client.get().uri("/api/target").exchange().expectStatus().isOk
+            .expectBody().jsonPath("$.ip").isEqualTo("127.0.0.1")
     }
 
     @Test

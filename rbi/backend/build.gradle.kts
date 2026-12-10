@@ -13,10 +13,6 @@ plugins {
     kotlin("plugin.spring")
 }
 
-kotlin.sourceSets.named("main") {
-    kotlin.srcDir("../message-parser/src/main/kotlin")
-}
-
 dependencies {
     implementation(project(":common"))
 

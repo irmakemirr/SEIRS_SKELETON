@@ -10,18 +10,19 @@ import org.springframework.stereotype.Component
 import reactor.core.publisher.Mono
 import reactor.netty.Connection
 import reactor.netty.udp.UdpClient
+import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicReference
 
 /** Initial UDP destination, editable from the simulator UI. */
 @ConfigurationProperties("sim.target")
 data class TargetProperties(
-    val host: String = "localhost",
+    val ip: String = "127.0.0.1",
     val udpPort: Int = 9001,
 )
 
-data class Target(val host: String, val udpPort: Int) {
+data class Target(val ip: String, val udpPort: Int) {
     fun validate(): Target {
-        if (host.isBlank() || host.length > 253) throw InvalidMessageException("host must be 1..253 characters")
+        if (ip.toIpAddressOrNull() == null) throw InvalidMessageException("UDP target IP must be an IPv4 or IPv6 address")
         if (udpPort !in 1..65535) throw InvalidMessageException("UDP port must be between 1 and 65535")
         return this
     }
@@ -29,7 +30,7 @@ data class Target(val host: String, val udpPort: Int) {
 
 @Component
 class TargetHolder(properties: TargetProperties) {
-    private val ref = AtomicReference(Target(properties.host, properties.udpPort))
+    private val ref = AtomicReference(Target(properties.ip, properties.udpPort).validate())
     val current: Target get() = ref.get()
     fun set(target: Target) = ref.set(target.validate())
 }
@@ -55,8 +56,9 @@ class UdpSender(private val target: TargetHolder) {
         val destination = target.current
         connection?.takeIf { !it.isDisposed && connectedTo == destination }?.let { return it }
         connection?.dispose()
-        log.info("UDP connecting to {}:{}", destination.host, destination.udpPort)
-        UdpClient.create().host(destination.host).port(destination.udpPort).connect().awaitSingle().also {
+        val address = InetSocketAddress(checkNotNull(destination.ip.toIpAddressOrNull()), destination.udpPort)
+        log.info("UDP connecting to {}:{}", destination.ip, destination.udpPort)
+        UdpClient.create().remoteAddress { address }.connect().awaitSingle().also {
             connection = it
             connectedTo = destination
         }
