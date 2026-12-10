@@ -15,6 +15,7 @@
   <section class="card">
     <h2>TCP Listener</h2>
     <form id="tcp-listener" class="form-grid">
+      <label>Listen IP<input name="ip" value="127.0.0.1" required></label>
       <label>Listen port<input name="port" type="number" min="1" max="65535" value="9100" required></label>
       <div class="actions"><button type="submit">Start listening</button></div>
     </form>
@@ -26,7 +27,7 @@
   <section class="card">
     <h2>UDP target</h2>
     <form id="target" class="form-grid">
-      <label>Host<input name="host" required></label>
+      <label>IP<input name="ip" required></label>
       <label>UDP port<input name="udpPort" type="number" min="1" max="65535" required></label>
       <div class="actions"><button type="submit" class="secondary">Hedefi kaydet</button></div>
     </form>

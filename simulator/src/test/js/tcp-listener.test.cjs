@@ -8,6 +8,7 @@ const script = readFileSync(join(__dirname, '../../main/resources/static/tcp-lis
 
 function setup(call) {
   const button = { disabled: false, textContent: 'Start listening' };
+  const ip = { value: '127.0.0.1', disabled: false };
   const port = { value: '9100', disabled: false };
   const state = { textContent: '' };
   const handshakeClasses = new Set();
@@ -22,7 +23,7 @@ function setup(call) {
   let submit;
   let refresh;
   const form = {
-    elements: { port },
+    elements: { ip, port },
     querySelector: () => button,
     addEventListener: (_, callback) => { submit = callback; },
   };
@@ -39,10 +40,10 @@ function setup(call) {
     document: { getElementById: id => elements[id] },
     setInterval: callback => { refresh = callback; },
   });
-  return { button, port, state, error, handshake, handshakeClasses, submit: () => submit({ preventDefault() {} }), refresh };
+  return { button, ip, port, state, error, handshake, handshakeClasses, submit: () => submit({ preventDefault() {} }), refresh };
 }
 
-const stopped = { listening: false, port: 9100, connected: false };
+const stopped = { listening: false, ip: '127.0.0.1', port: 9100, connected: false };
 const listening = { ...stopped, listening: true };
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -50,6 +51,7 @@ test('Start listening remains available when the initial status request fails', 
   const ui = setup(async (method, _path, body) => {
     if (method === 'GET') throw new Error('network unavailable');
     assert.equal(body.listening, true);
+    assert.equal(body.ip, '127.0.0.1');
     assert.equal(body.port, 9100);
     return listening;
   });
@@ -59,6 +61,7 @@ test('Start listening remains available when the initial status request fails', 
   assert.match(ui.state.textContent, /status unavailable/);
   await ui.submit();
   assert.equal(ui.button.textContent, 'Stop listening');
+  assert.equal(ui.ip.disabled, true);
   assert.equal(ui.state.textContent, 'Waiting for RBI');
 });
 
@@ -78,7 +81,7 @@ test('a bind error survives polling and clears after a successful retry', async 
   const ui = setup(async (method, _path, body) => {
     if (method === 'GET') return stopped;
     if (++attempts === 1) throw new Error('port already in use');
-    return body.listening ? { ...listening, port: body.port } : stopped;
+    return body.listening ? { ...listening, ip: body.ip, port: body.port } : stopped;
   });
   await settle();
   await ui.submit();
@@ -87,11 +90,14 @@ test('a bind error survives polling and clears after a successful retry', async 
   assert.equal(ui.error.textContent, 'port already in use');
   assert.equal(ui.button.disabled, false);
   ui.port.value = '9101';
+  ui.ip.value = '0.0.0.0';
   await ui.submit();
+  assert.equal(ui.ip.value, '0.0.0.0');
   assert.equal(ui.error.textContent, '');
   assert.equal(ui.button.textContent, 'Stop listening');
   await ui.submit();
   assert.equal(ui.button.textContent, 'Start listening');
+  assert.equal(ui.ip.disabled, false);
   assert.equal(ui.port.disabled, false);
 });
 

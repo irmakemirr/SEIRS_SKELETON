@@ -13,8 +13,12 @@ server:
 sim:
   target:
     # UDP ingest destination, editable from the simulator UI.
-    host: ${SIM_TARGET_HOST:localhost}
+    ip: ${SIM_TARGET_IP:127.0.0.1}
     udp-port: ${SIM_TARGET_UDP_PORT:9001}
+
+  listener:
+    ip: ${SIM_LISTENER_IP:127.0.0.1}
+    port: ${SIM_LISTENER_PORT:9100}
 
   presets:
     messages:

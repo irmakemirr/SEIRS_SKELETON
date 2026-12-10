@@ -7,11 +7,11 @@ services:
       dockerfile: simulator/Dockerfile
     restart: unless-stopped
     environment:
-      SIM_TARGET_HOST: ${SIM_TARGET_HOST:-host.docker.internal}
+      SIM_TARGET_IP: ${SIM_TARGET_IP:-127.0.0.1}
       SIM_TARGET_UDP_PORT: ${SIM_TARGET_UDP_PORT:-9001}
-      SIM_LISTENER_HOST: ${SIM_LISTENER_HOST:-127.0.0.1}
+      SIM_LISTENER_IP: ${SIM_LISTENER_IP:-0.0.0.0}
       SIM_LISTENER_PORT: ${SIM_LISTENER_PORT:-9100}
-      SIM_RBI_BASE_URL: ${SIM_RBI_BASE_URL:-http://host.docker.internal:18080}
+      SIM_RBI_BASE_URL: ${SIM_RBI_BASE_URL:-http://127.0.0.1:18080}
     ports:
       - "${SIM_PORT:-3100}:3100"
 
