@@ -1,5 +1,7 @@
 package com.seirs.radar.records.ingest
 
+import com.seirs.radar.network.toIpAddressOrNull
+
 import io.netty.buffer.ByteBufUtil
 import io.netty.channel.ChannelOption
 import io.netty.channel.FixedRecvByteBufAllocator
@@ -28,11 +30,15 @@ import java.net.SocketAddress
  */
 @ConfigurationProperties("radar.ingest")
 data class IngestProperties(
-    val host: String = "0.0.0.0",
+    val ip: String = "0.0.0.0",
     val maxMessageBytes: Int = 65_507,
     val tcp: Endpoint = Endpoint(port = 9000),
     val udp: Endpoint = Endpoint(port = 9001),
 ) {
+    private val bindIp = requireNotNull(ip.toIpAddressOrNull()) { "Ingest IP must be an IPv4 or IPv6 address" }
+
+    fun bindAddress(port: Int): InetSocketAddress = InetSocketAddress(bindIp, port)
+
     data class Endpoint(val enabled: Boolean = true, val port: Int)
 }
 
@@ -87,8 +93,7 @@ class TcpRadarListener(
     override val enabled get() = properties.tcp.enabled
 
     override fun bind(): DisposableChannel = TcpServer.create()
-        .host(properties.host)
-        .port(properties.tcp.port)
+        .bindAddress { properties.bindAddress(properties.tcp.port) }
         .doOnConnection { connection: Connection ->
             // 4 byte uzunluk önekine göre çerçevele, öneki at
             connection.addHandlerLast(LengthFieldBasedFrameDecoder(properties.maxMessageBytes + 4, 0, 4, 0, 4))
@@ -116,8 +121,7 @@ class UdpRadarListener(
     override val enabled get() = properties.udp.enabled
 
     override fun bind(): DisposableChannel = UdpServer.create()
-        .host(properties.host)
-        .port(properties.udp.port)
+        .bindAddress { properties.bindAddress(properties.udp.port) }
         // Netty varsayılanı 2048 byte; daha büyük datagramlar kesilmesin
         .option(ChannelOption.RCVBUF_ALLOCATOR, FixedRecvByteBufAllocator(properties.maxMessageBytes))
         .handle { inbound, _ ->
